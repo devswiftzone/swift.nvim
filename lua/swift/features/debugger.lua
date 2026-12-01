@@ -179,9 +179,9 @@ function M.create_output_window()
   -- Create buffer if it doesn't exist
   if not state.output_buf or not vim.api.nvim_buf_is_valid(state.output_buf) then
     state.output_buf = vim.api.nvim_create_buf(false, true)
-    vim.api.nvim_buf_set_option(state.output_buf, "buftype", "nofile")
-    vim.api.nvim_buf_set_option(state.output_buf, "bufhidden", "hide")
-    vim.api.nvim_buf_set_option(state.output_buf, "swapfile", false)
+    vim.api.nvim_set_option_value("buftype", "nofile", { buf = state.output_buf })
+    vim.api.nvim_set_option_value("bufhidden", "hide", { buf = state.output_buf })
+    vim.api.nvim_set_option_value("swapfile", false, { buf = state.output_buf })
     vim.api.nvim_buf_set_name(state.output_buf, "LLDB Output")
   end
 
