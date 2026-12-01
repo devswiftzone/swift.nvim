@@ -181,27 +181,35 @@ function M.setup_lsp()
     return
   end
 
-  -- Try to use nvim-lspconfig
-  local lspconfig_ok, lspconfig = pcall(require, "lspconfig")
-  if not lspconfig_ok then
-    vim.notify(
-      "nvim-lspconfig not found. Please install it for LSP support.",
-      vim.log.levels.WARN,
-      { title = "swift.nvim" }
-    )
-    return
-  end
-
   local cmd = config.cmd or { sourcekit_path }
 
-  lspconfig.sourcekit.setup({
+  local lsp_config = {
     cmd = cmd,
     filetypes = config.filetypes,
     root_dir = M.get_root_dir(),
     on_attach = M.default_on_attach,
     capabilities = M.get_capabilities(),
     settings = config.settings,
-  })
+  }
+
+  -- Neovim 0.11+ has native LSP configuration (lspconfig framework is deprecated)
+  if vim.fn.has("nvim-0.11") == 1 then
+    vim.lsp.config["sourcekit"] = lsp_config
+    vim.lsp.enable("sourcekit")
+  else
+    -- Fallback: nvim-lspconfig (deprecated on 0.11+)
+    local lspconfig_ok, lspconfig = pcall(require, "lspconfig")
+    if not lspconfig_ok then
+      vim.notify(
+        "nvim-lspconfig not found. Please install it for LSP support.",
+        vim.log.levels.WARN,
+        { title = "swift.nvim" }
+      )
+      return
+    end
+
+    lspconfig.sourcekit.setup(lsp_config)
+  end
 
   lsp_setup_done = true
 
