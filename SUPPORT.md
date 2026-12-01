@@ -6,11 +6,11 @@ Thank you for using swift.nvim! This document provides guidance on how to get he
 
 Before asking for help, please check our comprehensive documentation:
 
-- **[Getting Started Guide](GETTING_STARTED.md)** - Quick 3-step setup guide
+- **[Installation & Quick Start](README.md#-quick-start)** - Get set up in minutes
 - **[Complete Documentation](DOCUMENTATION.md)** - Everything in one place
 - **[README](README.md)** - Features overview and configuration
 - **[Examples](examples/)** - Complete configuration examples
-- **[Troubleshooting](README.md#-troubleshooting)** - Common issues and solutions
+- **[Troubleshooting](DOCUMENTATION.md#-troubleshooting)** - Common issues and solutions
 
 ## 🏥 Health Check
 

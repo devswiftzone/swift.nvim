@@ -9,7 +9,7 @@ guide explains how to get started and what we expect from contributions.
 1. Fork the repository and clone your fork locally.
 2. Create a topic branch off `main`. Use a descriptive name such as
    `feature/lldb-breakpoints` or `fix/target-detection`.
-3. Install dependencies listed in `DEPENDENCIES.md` so you can exercise the
+3. Install the dependencies listed in the [README Requirements section](README.md#-requirements) so you can exercise the
    plugin end-to-end.
 4. Add the local checkout to your Neovim config. With lazy.nvim this can be as
    simple as:
@@ -29,7 +29,7 @@ guide explains how to get started and what we expect from contributions.
   separate pull requests.
 - Draft PRs are encouraged for early feedback. Add a checklist to track progress
   if the work is still ongoing.
-- Update the relevant documentation (`DOCUMENTATION.md`, `GETTING_STARTED.md`,
+- Update the relevant documentation (`DOCUMENTATION.md`, `README.md`,
   etc.) whenever behavior changes or new features are added.
 - Reference related issues in commit messages and pull requests using GitHub
   keywords (`Fixes #123`) when applicable.

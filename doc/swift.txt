@@ -1,0 +1,345 @@
+*swift.nvim* Swift development tooling for Neovim
+
+Author: swift.nvim contributors
+License: see LICENSE in the repository root
+
+Swift.nvim integrates the Swift toolchain into Neovim: project detection,
+build/run/test, sourcekit-lsp, formatting (swift-format / swiftformat),
+linting (SwiftLint), Xcode integration, target selection, snippets, LLDB
+debugging, and a SwiftUI preview panel.
+
+    |swift-commands|   User commands
+    |swift-setup|      setup() options
+    |swift-mappings|   Default LSP buffer mappings
+    |swift-health|     checkhealth notes
+
+Module name: `require("swift")`. Setup with |require("swift").setup()|.
+Core configuration lives in `lua/swift/core/config.lua`; each feature module
+under `lua/swift/features/` receives its own option table.
+
+==============================================================================
+COMMANDS								  *swift-commands*
+
+Commands are created by `require("swift").setup()` unless the owning feature
+is disabled. Target and Xcode commands additionally require a detected Swift
+or Xcode project.
+
+Build, run and test (build_runner) ~
+
+:SwiftBuild [debug|release]                          *:SwiftBuild*
+    Build the Swift package. Optional argument selects the configuration;
+    completion offers `debug` and `release`. Output is shown in the build
+    window configured by |swift-setup| (`output_position`, `output_height`).
+
+:SwiftRun [args...]                                  *:SwiftRun*
+    Run the Swift package, forwarding extra arguments to `swift run`.
+
+:SwiftTest [args...]                                 *:SwiftTest*
+    Run Swift tests, forwarding extra arguments to `swift test`.
+
+:SwiftClean                                          *:SwiftClean*
+    Clean Swift build artifacts (`.build`).
+
+:SwiftBuildClose                                     *:SwiftBuildClose*
+    Close the build output window.
+
+Project detection (project_detector) ~
+
+:SwiftDetectProject                                  *:SwiftDetectProject*
+    Clear the detection cache and re-detect the project type (SPM, Xcode or
+    iOS), showing the result in a notification.
+
+:SwiftProjectInfo                                    *:SwiftProjectInfo*
+    Show information about the detected Swift project (type, root, name).
+
+LSP (lsp) ~
+
+:SwiftToggleInlayHints                               *:SwiftToggleInlayHints*
+    Toggle inlay hints for the current buffer (Neovim 0.10+). Created both
+    globally by the plugin and as a buffer-local command on LSP attach.
+
+Formatter (formatter) ~
+
+:SwiftFormat                                         *:SwiftFormat*
+    Format the current Swift file with swift-format or swiftformat
+    (whichever is detected, or `tool` from |swift-setup|).
+
+:SwiftFormatSelection                                *:SwiftFormatSelection*
+    Format the current visual selection. Accepts a range.
+
+Linter (linter) ~
+
+:SwiftLint                                           *:SwiftLint*
+    Lint the current Swift file with SwiftLint.
+
+:SwiftLintFix                                        *:SwiftLintFix*
+    Run SwiftLint auto-fix on the current buffer.
+
+Xcode (xcode, macOS only) ~
+
+:SwiftXcodeBuild [scheme]                            *:SwiftXcodeBuild*
+    Build the Xcode project. Optional scheme argument; completion lists
+    available schemes.
+
+:SwiftXcodeSchemes                                   *:SwiftXcodeSchemes*
+    Print the list of Xcode schemes.
+
+:SwiftXcodeOpen                                      *:SwiftXcodeOpen*
+    Open the project in Xcode.app.
+
+Targets (target_manager) ~
+
+:SwiftTargets                                        *:SwiftTargets*
+    List all targets of the current project with their type and mark the
+    current selection. Uses the 60-second target cache.
+
+:SwiftSelectTarget                                   *:SwiftSelectTarget*
+    Interactively select the current Swift target.
+
+:SwiftCurrentTarget                                  *:SwiftCurrentTarget*
+    Print the currently selected target.
+
+Snippets (snippets) ~
+
+:SwiftSnippets                                       *:SwiftSnippets*
+    List all built-in Swift snippets (requires LuaSnip).
+
+:SwiftSnippetsInfo                                   *:SwiftSnippetsInfo*
+    Show snippet counts and whether LuaSnip / nvim-cmp are available.
+
+Debugger (debugger, requires nvim-dap + LLDB) ~
+
+:SwiftDebug                                          *:SwiftDebug*
+    Start a Swift debugging session.
+
+:SwiftBuildAndDebug                                  *:SwiftBuildAndDebug*
+    Build and start a debugging session.
+
+:SwiftBuildAndDebugTests				 *:SwiftBuildAndDebugTests*
+    Build tests and start a debugging session.
+
+:SwiftDebugStop                                      *:SwiftDebugStop*
+    Stop the active debugging session.
+
+:SwiftDebugContinue                                  *:SwiftDebugContinue*
+    Continue execution.
+
+:SwiftDebugStepOver                                  *:SwiftDebugStepOver*
+    Step over.
+
+:SwiftDebugStepInto                                  *:SwiftDebugStepInto*
+    Step into.
+
+:SwiftDebugStepOut                                   *:SwiftDebugStepOut*
+    Step out.
+
+:SwiftBreakpointToggle                               *:SwiftBreakpointToggle*
+    Toggle a breakpoint at the current line.
+
+:SwiftBreakpointClear                                *:SwiftBreakpointClear*
+    Clear all breakpoints.
+
+:SwiftDebugVariables                                 *:SwiftDebugVariables*
+    Show local variables.
+
+:SwiftDebugBacktrace                                 *:SwiftDebugBacktrace*
+    Show the call stack.
+
+:SwiftDebugCommand {command}                         *:SwiftDebugCommand*
+    Send a custom LLDB command (requires at least one argument).
+
+:SwiftDebugUI                                        *:SwiftDebugUI*
+    Toggle the debug output window.
+
+Preview panel (preview_panel) ~
+
+:SwiftPreviewPanel                                   *:SwiftPreviewPanel*
+    Toggle the SwiftUI/HTML preview panel.
+
+Telescope integration (optional) ~
+
+:SwiftTelescopeSchemes                               *:SwiftTelescopeSchemes*
+    Select an Xcode scheme with telescope.nvim.
+
+:SwiftTelescopeTargets                               *:SwiftTelescopeTargets*
+    Select a Swift target with telescope.nvim.
+
+Environment ~
+
+:SwiftInfo                                           *:SwiftInfo*
+    Print that Swift.nvim is running and dump the resolved configuration.
+
+:SwiftValidateEnvironment				*:SwiftValidateEnvironment*
+    Show validation results for the Swift environment and versions.
+
+:SwiftVersionInfo                                    *:SwiftVersionInfo*
+    Print the installed Swift version and the version required by the
+    `.swift-version` file, if any.
+
+==============================================================================
+SETUP									    *swift-setup*
+
+Options are merged over these defaults with `vim.tbl_deep_extend("force",
+...)`.
+Any feature may be disabled with `{ enabled = false }`; its commands are then
+not created.
+
+>lua
+    require("swift").setup({
+        enabled = true,
+        features = {
+            project_detector = {
+                enabled = true,
+                auto_detect = true,          -- run detection on start
+                show_notification = true,    -- notify with the detected type
+                cache_results = true,        -- cache detection results
+            },
+            build_runner = {
+                enabled = true,
+                auto_save = true,            -- save buffers before building
+                show_output = true,          -- open the output window
+                output_position = "botright",-- window split position
+                output_height = 15,          -- output window height
+                close_on_success = false,    -- close window when build passes
+                focus_on_open = false,       -- focus the output window
+            },
+            lsp = {
+                enabled = true,
+                auto_setup = true,           -- attach sourcekit-lsp yourself
+                sourcekit_path = nil,        -- auto-detected when nil
+                inlay_hints = true,
+                semantic_tokens = true,
+                on_attach = nil,             -- extra on_attach callback
+                capabilities = nil,          -- extra capabilities table
+                cmd = nil,                   -- custom server command
+                root_dir = nil,              -- custom root_dir function
+                filetypes = { "swift" },
+                settings = {},
+            },
+            formatter = {
+                enabled = true,
+                tool = nil, -- "swift-format" | "swiftformat"; auto-detect
+                format_on_save = false,
+                config_file = nil,           -- auto-detect on nil
+            },
+            linter = {
+                enabled = true,
+                lint_on_save = true,
+                auto_fix = false,
+                config_file = nil,           -- auto-detect .swiftlint.yml
+            },
+            xcode = {
+                enabled = true,
+                default_scheme = nil,
+                default_simulator = nil,
+                show_output = true,
+                output_position = "botright",
+                output_height = 15,
+            },
+            target_manager = {
+                enabled = true,
+                cache_timeout = 60,          -- seconds targets stay cached
+            },
+            snippets = {
+                enabled = true,
+                notify_on_load = false,      -- notify when snippets load
+                warn_if_missing = false,     -- warn when LuaSnip is absent
+            },
+            debugger = {
+                enabled = true,
+                auto_setup = true,           -- register DAP configurations
+                lldb_path = nil,             -- detect lldb-dap when nil
+                stop_on_entry = false,
+                show_console = true,
+                wait_for_debugger = false,
+            },
+            preview_panel = {
+                enabled = true,
+                position = "right",          -- "right" | "left" | "bottom"
+                width = 40,
+                auto_open = false,           -- open on #Preview detection
+                server_port = 8080,    -- interactive preview server port
+                open_browser = true,
+            },
+        },
+        log_level = "info",
+    })
+<
+
+Notes:
+- `lsp.auto_setup = false` keeps the plugin from starting sourcekit-lsp; use
+  `require("swift.features.lsp").get_lsp_config()` to plug it into your own
+  lspconfig setup.
+- When nvim-cmp is installed, completion capabilities are extended
+  automatically via cmp_nvim_lsp.
+
+==============================================================================
+MAPPINGS								  *swift-mappings*
+
+These buffer-local mappings are set by the default on_attach when
+sourcekit-lsp attaches (Neovim 0.11+ uses `vim.lsp.config`; older versions
+use nvim-lspconfig). They are also applied if you reuse
+`require("swift.features.lsp").default_on_attach` yourself.
+
+    Mapping        Action~
+    gd             definition
+    gD             declaration
+    K              hover
+    gi             implementation
+    gr             references
+    <C-k>          signature help
+    <leader>ca     code action (normal and visual)
+    <leader>rn     rename
+    <leader>f      async format
+    [d             previous diagnostic
+    ]d             next diagnostic
+    <leader>e      show diagnostic float
+    <leader>q      diagnostics to location list
+
+`omnifunc` is set to `v:lua.vim.lsp.omnifunc` for 'omnifunc'-style
+completion. Inlay hints are enabled automatically when the server supports
+them and `inlay_hints` is true.
+
+Feature keymaps such as `<leader>sb` for building are not registered by
+default; wire them yourself, e.g.:
+
+>lua
+    vim.keymap.set("n", "<leader>sb", function() vim.cmd("SwiftBuild") end)
+<
+
+==============================================================================
+HEALTH									  *swift-health*
+
+Run |:checkhealth| with the plugin's module name:
+
+>
+    :checkhealth swift
+<
+
+The check reports:
+- whether `require("swift")` and the configuration load;
+- which features are enabled;
+- the installed Swift compiler version, the required version from the
+  `.swift-version` file, and whether they match (suggests a `swiftly`
+  install command on mismatch); whether `swiftly` itself is present;
+- on macOS, the presence of `xcodebuild` and whether an Xcode project is
+  detected;
+- project detection results for the current directory;
+- sourcekit-lsp: path, whether the client is active, and whether native
+  `vim.lsp.config` (Neovim 0.11+) or nvim-lspconfig is in use;
+- formatters: swift-format / swiftformat paths, config file, and a
+  swift-format versus Swift version compatibility note;
+- SwiftLint availability and the resolved `.swiftlint.yml`;
+- target manager availability, snippet counts, LuaSnip and nvim-cmp
+  availability;
+- LLDB path, whether DAP debugging is configured, and whether a session is
+  running.
+
+Known slowdowns: target enumeration (`xcodebuild -list`, `swift package
+dump-package`) can be slow, so the health check skips target detection on
+purpose (targets are cached for `cache_timeout` seconds when using
+|:SwiftTargets|). `swiftly list` is likewise skipped to avoid blocking
+checkhealth; use |:SwiftVersionInfo| for version details instead.
+
+==============================================================================
+vim:tw=78:ts=8:noet:ft=help:norl:
