@@ -34,7 +34,7 @@
 ## Documentation
 
 - [ ] Not needed
-- [ ] Updated `DOCUMENTATION.md`, `GETTING_STARTED.md`, or other guides
+- [ ] Updated `DOCUMENTATION.md` or other guides
 - [ ] Updated README.md
 - [ ] Updated code comments
 
