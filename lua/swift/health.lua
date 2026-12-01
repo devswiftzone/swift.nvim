@@ -123,13 +123,17 @@ function M.check()
         health.info("Install Swift toolchain or Xcode Command Line Tools")
       end
 
-      -- Check nvim-lspconfig
-      local lspconfig_ok = pcall(require, "lspconfig")
-      if lspconfig_ok then
-        health.ok("nvim-lspconfig found")
+      -- Check LSP setup: native vim.lsp.config on 0.11+, nvim-lspconfig below
+      if vim.fn.has("nvim-0.11") == 1 then
+        health.info("Using native vim.lsp.config (Neovim 0.11+)")
       else
-        health.warn("nvim-lspconfig not found (recommended)")
-        health.info("Install: https://github.com/neovim/nvim-lspconfig")
+        local lspconfig_ok = pcall(require, "lspconfig")
+        if lspconfig_ok then
+          health.ok("nvim-lspconfig found")
+        else
+          health.warn("nvim-lspconfig not found (required on Neovim < 0.11)")
+          health.info("Install: https://github.com/neovim/nvim-lspconfig")
+        end
       end
 
       -- Check nvim-cmp (optional)

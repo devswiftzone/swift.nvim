@@ -89,7 +89,7 @@ end
 -- Default on_attach function
 function M.default_on_attach(client, bufnr)
   -- Enable completion triggered by <c-x><c-o>
-  vim.api.nvim_buf_set_option(bufnr, "omnifunc", "v:lua.vim.lsp.omnifunc")
+  vim.api.nvim_set_option_value("omnifunc", "v:lua.vim.lsp.omnifunc", { buf = bufnr })
 
   -- Mappings
   local opts = { noremap = true, silent = true, buffer = bufnr }
@@ -119,9 +119,18 @@ function M.default_on_attach(client, bufnr)
     vim.lsp.buf.format({ async = true })
   end, opts)
 
-  -- Diagnostics
-  vim.keymap.set("n", "[d", vim.diagnostic.goto_prev, opts)
-  vim.keymap.set("n", "]d", vim.diagnostic.goto_next, opts)
+  -- Diagnostics (vim.diagnostic.jump requires 0.11+, goto_prev/goto_next deprecated there)
+  if vim.fn.has("nvim-0.11") == 1 then
+    vim.keymap.set("n", "[d", function()
+      vim.diagnostic.jump({ count = -1, float = true })
+    end, opts)
+    vim.keymap.set("n", "]d", function()
+      vim.diagnostic.jump({ count = 1, float = true })
+    end, opts)
+  else
+    vim.keymap.set("n", "[d", vim.diagnostic.goto_prev, opts)
+    vim.keymap.set("n", "]d", vim.diagnostic.goto_next, opts)
+  end
   vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, opts)
   vim.keymap.set("n", "<leader>q", vim.diagnostic.setloclist, opts)
 

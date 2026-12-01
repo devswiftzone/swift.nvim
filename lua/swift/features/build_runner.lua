@@ -111,10 +111,10 @@ function M.get_output_buffer()
   vim.api.nvim_buf_set_name(build_bufnr, "Swift Build Output")
 
   -- Set buffer options
-  vim.api.nvim_buf_set_option(build_bufnr, "buftype", "nofile")
-  vim.api.nvim_buf_set_option(build_bufnr, "swapfile", false)
-  vim.api.nvim_buf_set_option(build_bufnr, "bufhidden", "hide")
-  vim.api.nvim_buf_set_option(build_bufnr, "filetype", "swift-build")
+  vim.api.nvim_set_option_value("buftype", "nofile", { buf = build_bufnr })
+  vim.api.nvim_set_option_value("swapfile", false, { buf = build_bufnr })
+  vim.api.nvim_set_option_value("bufhidden", "hide", { buf = build_bufnr })
+  vim.api.nvim_set_option_value("filetype", "swift-build", { buf = build_bufnr })
 
   -- Set buffer keymaps
   vim.api.nvim_buf_set_keymap(build_bufnr, "n", "q", "<cmd>close<cr>", { noremap = true, silent = true })
@@ -171,7 +171,7 @@ function M.append_output(lines)
     return
   end
 
-  vim.api.nvim_buf_set_option(bufnr, "modifiable", true)
+  vim.api.nvim_set_option_value("modifiable", true, { buf = bufnr })
 
   if type(lines) == "string" then
     lines = vim.split(lines, "\n")
@@ -180,7 +180,7 @@ function M.append_output(lines)
   local line_count = vim.api.nvim_buf_line_count(bufnr)
   vim.api.nvim_buf_set_lines(bufnr, line_count, -1, false, lines)
 
-  vim.api.nvim_buf_set_option(bufnr, "modifiable", false)
+  vim.api.nvim_set_option_value("modifiable", false, { buf = bufnr })
 
   -- Auto-scroll to bottom
   if build_winnr and vim.api.nvim_win_is_valid(build_winnr) then
@@ -196,9 +196,9 @@ function M.clear_output()
     return
   end
 
-  vim.api.nvim_buf_set_option(bufnr, "modifiable", true)
+  vim.api.nvim_set_option_value("modifiable", true, { buf = bufnr })
   vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, {})
-  vim.api.nvim_buf_set_option(bufnr, "modifiable", false)
+  vim.api.nvim_set_option_value("modifiable", false, { buf = bufnr })
 end
 
 -- Execute command and show output

@@ -53,9 +53,9 @@ local function draw_panel()
   end
 
   -- Set lines
-  vim.api.nvim_buf_set_option(panel_bufnr, "modifiable", true)
+  vim.api.nvim_set_option_value("modifiable", true, { buf = panel_bufnr })
   vim.api.nvim_buf_set_lines(panel_bufnr, 0, -1, false, lines)
-  vim.api.nvim_buf_set_option(panel_bufnr, "modifiable", false)
+  vim.api.nvim_set_option_value("modifiable", false, { buf = panel_bufnr })
 
   -- Apply highlights
   vim.api.nvim_buf_clear_namespace(panel_bufnr, ns_id, 0, -1)
@@ -136,10 +136,10 @@ function M.open_panel()
   -- Create buffer
   panel_bufnr = vim.api.nvim_create_buf(false, true)
   vim.api.nvim_buf_set_name(panel_bufnr, "SwiftPreviewPanel")
-  vim.api.nvim_buf_set_option(panel_bufnr, "filetype", "swift_preview")
-  vim.api.nvim_buf_set_option(panel_bufnr, "buftype", "nofile")
-  vim.api.nvim_buf_set_option(panel_bufnr, "swapfile", false)
-  vim.api.nvim_buf_set_option(panel_bufnr, "bufhidden", "wipe")
+  vim.api.nvim_set_option_value("filetype", "swift_preview", { buf = panel_bufnr })
+  vim.api.nvim_set_option_value("buftype", "nofile", { buf = panel_bufnr })
+  vim.api.nvim_set_option_value("swapfile", false, { buf = panel_bufnr })
+  vim.api.nvim_set_option_value("bufhidden", "wipe", { buf = panel_bufnr })
 
   -- Set keymaps
   vim.keymap.set("n", "<CR>", handle_click, { buffer = panel_bufnr, silent = true, noremap = true })
