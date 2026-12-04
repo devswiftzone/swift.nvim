@@ -94,7 +94,10 @@ pandoc "$work/man.md" --standalone --from gfm --to man \
   --output "$work/man/swift.nvim.7"
 # Left-align, and keep groff quiet about table cells whose code or paths
 # cannot be broken ("cannot adjust line"); mandoc (macOS) skips the .if.
-sed -i '/^\.TH /a .ad l\n.if \\n(.g .warn 0' "$work/man/swift.nvim.7"
+# (awk, not `sed -i`: BSD sed on macOS has a different -i and `a` syntax)
+awk '{ print } /^\.TH / { print ".ad l"; print ".if \\n(.g .warn 0" }' \
+  "$work/man/swift.nvim.7" > "$work/man/swift.nvim.7.tmp"
+mv "$work/man/swift.nvim.7.tmp" "$work/man/swift.nvim.7"
 
 if [ "$mode" = check ]; then
   stale=0
