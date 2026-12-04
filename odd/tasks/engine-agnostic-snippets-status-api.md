@@ -17,6 +17,7 @@ Branch: feat/engine-agnostic-snippets-status-api · Delivery: ask-on-risk, relea
 - S10: "Dos comandos al mismo tiempo (por ejemplo un build mientras corre un run) se pisan el estado."
 - S11: "Si algún autocmd de SwiftStatusChanged tira un error, aborta el comando que lo disparó."
 - S12: "Un target elegido en otro proyecto puede romper el build del proyecto actual."
+- S13: "el swift lint me mostro dos errores ahora despues que guarde antes mientras editaba y cambiaba de modos no" + "si agrégalo" — lint the unsaved buffer asynchronously while editing (`lint_on_change`, debounced, `--use-stdin`); lint on save becomes async.
 
 ## Tasks
 
@@ -28,6 +29,7 @@ Branch: feat/engine-agnostic-snippets-status-api · Delivery: ask-on-risk, relea
 Route evidence: units share docs (README, DOCUMENTATION.md, doc/swift.txt), so writes stay inline and sequential.
 - [x] T5 (S3) status() must not block statusline redraws: stale-while-revalidate for SPM targets. Route: inline. Commit 18139f2. Risk: item 4 (async ordering).
 - [x] T6 (S8-S12) review follow-ups: jobstart failure, 0.8-safe find_root, command generations, pcall'd event, per-project target validation. Route: inline. Commit 3d7c88c. Risk: item 4 (command generations).
+- [x] T7 (S13) async SwiftLint on change and on save. Route: inline. Commit b07a486. Risk: item 4 (async job ordering).
 
 ## Log
 
@@ -48,3 +50,5 @@ Route evidence: units share docs (README, DOCUMENTATION.md, doc/swift.txt), so w
 - L15 (user, verbatim): "vamos a arreglar todo eso" (the five follow-ups S8-S12).
 - L16: T6 3d7c88c. RED: 4 failing (S8, S9, S10, S12) → GREEN; suite 7 spec files green; stylua clean. S11 not reproducible on Neovim 0.12.6: nvim_exec_autocmds reports a listener error without propagating it (pcall ok=true); pcall added defensively for older versions, no RED.
 - L17: Native review 18139f2..38c9e3d: consent granted, lenses resilience/reliability, approved, acknowledged (lineage review-84d2946603a03fd2). Advisory follow-ups: R3-jobstart-error-path-bypasses-failure-branch (jobstart can raise, e.g. invalid cwd, instead of returning <=0), R3-find-upward-relative-path, R3/R4 selection validation drops the selection when targets cannot be listed, R3-listener-pcall-unproved. Also found: lsp.restart() runs `LspRestart sourcekit`, which does not exist on Neovim 0.12 (use `:lsp restart`).
+- L18 (user, verbatim): "el swift lint me mostro dos errores ahora despues que guarde antes mientras editaba y cambiaba de modos no" → linter only ran on BufWritePost, synchronously (vim.system():wait(), 5 s timeout). User: "si agrégalo".
+- L19: T7 b07a486. RED 4/5 → GREEN; extra RED found while implementing: a killed run's callback published an empty result and cleared the in-flight marker (race test fails on the old guard, passes 3/3 with the per-run token). E2E with real swiftlint 0.65.1: 3 issues on an unsaved buffer that was never written to disk. Suite 8 spec files green; stylua clean.
