@@ -7,13 +7,13 @@ function M.setup(opts)
     enabled = true,
     swiftlint_path = nil, -- Auto-detect
     lint_on_save = true,
+    lint_on_change = true, -- Lint the unsaved buffer on InsertLeave / TextChanged
+    debounce_ms = 500, -- Wait this long after the last edit before linting
     config_file = nil, -- Auto-detect .swiftlint.yml
     auto_fix = false, -- Auto-fix on save
   }, opts or {})
 
-  if config.lint_on_save then
-    M.setup_lint_on_save()
-  end
+  M.setup_autocmds()
 
   M.setup_commands()
 end
@@ -218,21 +218,130 @@ function M.fix(filename)
   M.lint()
 end
 
--- Setup lint on save
-function M.setup_lint_on_save()
+local namespace = vim.api.nvim_create_namespace("swiftlint")
+local running = {} -- bufnr -> { handle = vim.SystemObj } of the lint in flight
+local timers = {} -- bufnr -> uv timer for debounced lints
+
+-- Lint the buffer's current (possibly unsaved) text through `--use-stdin`,
+-- without blocking. A result for text that changed meanwhile is dropped, and
+-- a new lint cancels the one in flight for the same buffer.
+function M.lint_buffer_async(bufnr)
+  bufnr = bufnr or vim.api.nvim_get_current_buf()
+  if not vim.api.nvim_buf_is_valid(bufnr) then
+    return
+  end
+  local swiftlint = M.find_swiftlint()
+  if not swiftlint then
+    return
+  end
+
+  local cmd = { swiftlint, "lint", "--use-stdin", "--quiet" }
+  local config_file = M.find_config_file()
+  if config_file then
+    table.insert(cmd, "--config")
+    table.insert(cmd, config_file)
+  end
+
+  if running[bufnr] and running[bufnr].handle then
+    pcall(function()
+      running[bufnr].handle:kill(15)
+    end)
+  end
+  -- identifies this run: a superseded run's callback must not publish
+  local run = {}
+  running[bufnr] = run
+
+  local tick = vim.api.nvim_buf_get_changedtick(bufnr)
+  local text = table.concat(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false), "\n") .. "\n"
+  local name = vim.api.nvim_buf_get_name(bufnr)
+  local cwd = name ~= "" and vim.fs.dirname(name) or nil
+
+  local ok, handle = pcall(vim.system, cmd, { stdin = text, text = true, cwd = cwd, timeout = 10000 }, function(obj)
+    vim.schedule(function()
+      if running[bufnr] ~= run or not vim.api.nvim_buf_is_valid(bufnr) then
+        return -- superseded by a newer lint, or the buffer is gone
+      end
+      if vim.api.nvim_buf_get_changedtick(bufnr) ~= tick then
+        return -- stale: the buffer changed while linting
+      end
+      running[bufnr] = nil
+      local diagnostics = {}
+      for _, diag in ipairs(M.parse_swiftlint_output(obj.stdout or "")) do
+        table.insert(diagnostics, {
+          lnum = diag.lnum,
+          col = diag.col,
+          severity = diag.severity,
+          message = diag.message,
+          source = diag.source,
+        })
+      end
+      vim.diagnostic.set(namespace, bufnr, diagnostics, {})
+    end)
+  end)
+  if ok then
+    run.handle = handle
+  elseif running[bufnr] == run then
+    running[bufnr] = nil
+  end
+end
+
+-- Debounced lint_buffer_async: edits within `debounce_ms` share one run.
+function M.schedule_lint(bufnr)
+  bufnr = bufnr or vim.api.nvim_get_current_buf()
+  local timer = timers[bufnr]
+  if not timer then
+    timer = vim.loop.new_timer()
+    timers[bufnr] = timer
+  end
+  timer:stop()
+  timer:start(config.debounce_ms or 500, 0, function()
+    vim.schedule(function()
+      M.lint_buffer_async(bufnr)
+    end)
+  end)
+end
+
+-- Autocmds for lint_on_save / lint_on_change
+function M.setup_autocmds()
   local augroup = vim.api.nvim_create_augroup("SwiftLint", { clear = true })
 
-  vim.api.nvim_create_autocmd("BufWritePost", {
+  if config.lint_on_save then
+    vim.api.nvim_create_autocmd("BufWritePost", {
+      group = augroup,
+      pattern = "*.swift",
+      callback = function(args)
+        if config.auto_fix then
+          M.fix()
+        else
+          M.lint_buffer_async(args.buf)
+        end
+      end,
+      desc = "Lint Swift file on save",
+    })
+  end
+
+  if config.lint_on_change then
+    vim.api.nvim_create_autocmd({ "BufReadPost", "InsertLeave", "TextChanged" }, {
+      group = augroup,
+      pattern = "*.swift",
+      callback = function(args)
+        M.schedule_lint(args.buf)
+      end,
+      desc = "Lint unsaved Swift buffer after edits",
+    })
+  end
+
+  vim.api.nvim_create_autocmd("BufWipeout", {
     group = augroup,
     pattern = "*.swift",
-    callback = function()
-      if config.auto_fix then
-        M.fix()
-      else
-        M.lint()
+    callback = function(args)
+      if timers[args.buf] then
+        timers[args.buf]:stop()
+        timers[args.buf]:close()
+        timers[args.buf] = nil
       end
+      running[args.buf] = nil
     end,
-    desc = "Lint Swift file on save",
   })
 end
 

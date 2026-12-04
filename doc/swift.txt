@@ -228,7 +228,9 @@ not created.
             },
             linter = {
                 enabled = true,
-                lint_on_save = true,
+                lint_on_save = true,         -- async, after :write
+                lint_on_change = true,       -- lint unsaved buffer (stdin)
+                debounce_ms = 500,           -- wait after the last edit
                 auto_fix = false,
                 config_file = nil,           -- auto-detect .swiftlint.yml
             },

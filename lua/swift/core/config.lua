@@ -40,7 +40,9 @@ local defaults = {
     },
     linter = {
       enabled = true,
-      lint_on_save = true,
+      lint_on_save = true, -- async, after :write
+      lint_on_change = true, -- async, unsaved buffer on InsertLeave/TextChanged
+      debounce_ms = 500,
       auto_fix = false,
       config_file = nil, -- Auto-detect
     },
