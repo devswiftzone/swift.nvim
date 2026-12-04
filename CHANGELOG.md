@@ -51,6 +51,10 @@ versions with `vMAJOR.MINOR.PATCH` tags (0.0.x tags legacy, kept un-prefixed).
   `vim.system`), firing `User SwiftStatusChanged` when done. Statuslines that
   call `require("swift").status()` on every redraw no longer stall. New
   `parse_dump_package(json)` and `parse_spm_manifest(path)` helpers.
+- Documentation moved to a wiki in `docs/` (installation, getting started,
+  configuration, commands, keymaps, one page per feature, troubleshooting);
+  `README.md` is now a short overview. `DOCUMENTATION.md` and `SNIPPETS.md`
+  were removed.
 
 ### Fixed
 - Neovim froze when a terminal window (e.g. a television/fzf picker) was
