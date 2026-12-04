@@ -4,7 +4,8 @@ local function fake_swiftlint(script_body)
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir, "p")
   local path = dir .. "/swiftlint"
-  vim.fn.writefile({ "#!/bin/sh", script_body }, path)
+  -- writefile() turns "\n" inside an item into NUL: one item per line
+  vim.fn.writefile(vim.list_extend({ "#!/bin/sh" }, vim.split(script_body, "\n")), path)
   vim.fn.setfperm(path, "rwxr-xr-x")
   return path, dir
 end
@@ -125,6 +126,174 @@ describe("linter", function()
     assert.are.same({ "SwiftLint: 1 error(s), 0 warning(s)" }, messages)
     vim.api.nvim_buf_delete(bufnr, { force = true })
     vim.fn.delete(file)
+  end)
+
+  it("keeps previous diagnostics and warns once when swiftlint fails", function()
+    local path
+    path, dir = fake_swiftlint('cat >/dev/null; echo "Error: bad config" >&2; exit 64')
+    linter.setup({ swiftlint_path = path, lint_on_save = false, lint_on_change = false })
+    local bufnr = swift_buffer({ "let a = 1" })
+    local ns = vim.api.nvim_create_namespace("swiftlint")
+    vim.diagnostic.set(ns, bufnr, { { lnum = 0, col = 0, message = "previous", severity = 1 } })
+
+    local warnings = {}
+    local orig = vim.notify
+    vim.notify = function(msg, level)
+      if level == vim.log.levels.WARN then
+        table.insert(warnings, msg)
+      end
+    end
+    linter.lint_buffer_async(bufnr)
+    vim.wait(2000, function()
+      return #warnings > 0
+    end, 20)
+    linter.lint_buffer_async(bufnr)
+    vim.wait(500, function()
+      return false
+    end, 20)
+    vim.notify = orig
+
+    assert.are.equal(1, #warnings)
+    assert.is_truthy(warnings[1]:find("bad config", 1, true))
+    local diags = lint_diagnostics(bufnr)
+    assert.are.equal(1, #diags)
+    assert.are.equal("previous", diags[1].message)
+    vim.api.nvim_buf_delete(bufnr, { force = true })
+  end)
+
+  it("treats a swiftlint killed by a signal as a failure", function()
+    local path
+    -- swiftlint aborts (SIGABRT) when --config points to unparsable YAML
+    path, dir = fake_swiftlint('cat >/dev/null; echo "Could not read configuration" >&2; kill -ABRT $$')
+    linter.setup({ swiftlint_path = path, lint_on_save = false, lint_on_change = false })
+    local bufnr = swift_buffer({ "let a = 1" })
+    local ns = vim.api.nvim_create_namespace("swiftlint")
+    vim.diagnostic.set(ns, bufnr, { { lnum = 0, col = 0, message = "previous", severity = 1 } })
+
+    local warnings = {}
+    local orig = vim.notify
+    vim.notify = function(msg, level)
+      if level == vim.log.levels.WARN then
+        table.insert(warnings, msg)
+      end
+    end
+    linter.lint_buffer_async(bufnr)
+    vim.wait(2000, function()
+      return #warnings > 0
+    end, 20)
+    vim.notify = orig
+
+    assert.are.same({ "SwiftLint failed: Could not read configuration" }, warnings)
+    assert.are.equal(1, #lint_diagnostics(bufnr))
+    vim.api.nvim_buf_delete(bufnr, { force = true })
+  end)
+
+  describe("exclusions", function()
+    -- fake swiftlint: --force-exclude probe reports files under /Gen/ as excluded;
+    -- every stdin lint is logged and reports one issue
+    local function excluding_swiftlint()
+      return fake_swiftlint(table.concat({
+        'case "$*" in',
+        '  *--force-exclude*/Gen/*) echo "Error: No lintable files found at paths: x"; exit 1 ;;',
+        "  *--force-exclude*) exit 0 ;;",
+        "esac",
+        'cat >/dev/null; echo stdin >> "$0.log"',
+        'echo "<nopath>:1:1: warning: issue (rule)"',
+      }, "\n"))
+    end
+
+    local function file_buffer(rel)
+      local root = vim.fn.tempname()
+      vim.fn.mkdir(vim.fs.dirname(root .. "/" .. rel), "p")
+      vim.fn.writefile({ "let a = 1" }, root .. "/" .. rel)
+      vim.cmd.edit(root .. "/" .. rel)
+      return vim.api.nvim_get_current_buf(), root
+    end
+
+    it("skips files that .swiftlint.yml excludes", function()
+      local path
+      path, dir = excluding_swiftlint()
+      linter.setup({ swiftlint_path = path, lint_on_save = false, lint_on_change = false })
+      local bufnr, root = file_buffer("Gen/a.swift")
+      vim.diagnostic.set(vim.api.nvim_create_namespace("swiftlint"), bufnr, {
+        { lnum = 0, col = 0, message = "old", severity = 2 },
+      })
+
+      linter.lint_buffer_async(bufnr)
+      vim.wait(1500, function()
+        return false
+      end, 50)
+
+      assert.are.equal(0, #lint_diagnostics(bufnr))
+      assert.are.equal(0, vim.fn.filereadable(path .. ".log"))
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+      vim.fn.delete(root, "rf")
+    end)
+
+    it("lints included files and files not yet on disk", function()
+      local path
+      path, dir = excluding_swiftlint()
+      linter.setup({ swiftlint_path = path, lint_on_save = false, lint_on_change = false })
+      local bufnr, root = file_buffer("Src/b.swift")
+      linter.lint_buffer_async(bufnr)
+      vim.wait(2000, function()
+        return #lint_diagnostics(bufnr) > 0
+      end, 20)
+      assert.are.equal(1, #lint_diagnostics(bufnr))
+
+      local unsaved = swift_buffer({ "let a = 1" }) -- name only, never written
+      linter.lint_buffer_async(unsaved)
+      vim.wait(2000, function()
+        return #lint_diagnostics(unsaved) > 0
+      end, 20)
+      assert.are.equal(1, #lint_diagnostics(unsaved))
+
+      vim.api.nvim_buf_delete(bufnr, { force = true })
+      vim.api.nvim_buf_delete(unsaved, { force = true })
+      vim.fn.delete(root, "rf")
+    end)
+
+    it("asks again after .swiftlint.yml is saved", function()
+      local path
+      path, dir = excluding_swiftlint()
+      linter.setup({ swiftlint_path = path, lint_on_save = false, lint_on_change = false })
+      local bufnr, root = file_buffer("Gen/a.swift")
+      linter.lint_buffer_async(bufnr)
+      vim.wait(1000, function()
+        return false
+      end, 50)
+      assert.are.equal(0, #lint_diagnostics(bufnr))
+
+      -- the config no longer excludes Gen/
+      vim.fn.writefile(
+        {
+          "#!/bin/sh",
+          'case "$*" in *--force-exclude*) exit 0 ;; esac',
+          'cat >/dev/null; echo "<nopath>:1:1: warning: issue (rule)"',
+        },
+        path
+      )
+      vim.cmd.edit(root .. "/.swiftlint.yml")
+      vim.cmd("silent write")
+      vim.api.nvim_set_current_buf(bufnr)
+      linter.lint_buffer_async(bufnr)
+      vim.wait(2000, function()
+        return #lint_diagnostics(bufnr) > 0
+      end, 20)
+
+      assert.are.equal(1, #lint_diagnostics(bufnr))
+      vim.cmd("silent! %bwipeout!")
+      vim.fn.delete(root, "rf")
+    end)
+
+    it("passes --force-exclude to the on-disk lint", function()
+      local path
+      path, dir = fake_swiftlint('echo "$*" > "$0.args"')
+      linter.setup({ swiftlint_path = path, lint_on_save = false, lint_on_change = false })
+      linter.lint_file("/tmp/x.swift")
+      local args = table.concat(vim.fn.readfile(path .. ".args"), " ")
+      assert.is_truthy(args:find("--force-exclude", 1, true))
+    end)
   end)
 
   it("debounces lint requests from edits into one run", function()

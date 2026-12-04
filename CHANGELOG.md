@@ -53,6 +53,14 @@ versions with `vMAJOR.MINOR.PATCH` tags (0.0.x tags legacy, kept un-prefixed).
   `parse_dump_package(json)` and `parse_spm_manifest(path)` helpers.
 
 ### Fixed
+- SwiftLint honors `excluded:` from `.swiftlint.yml`: `:SwiftLint` passes
+  `--force-exclude`, and the buffer lint (which reads stdin and so ignores
+  paths) asks swiftlint once per file whether it is excluded; saving
+  `.swiftlint.yml` re-checks. Buffers not yet written are always linted.
+- A failing swiftlint (crash, signal such as an unreadable `--config`,
+  timeout, bad option) no longer clears the lint diagnostics: the last good
+  ones stay and a single "SwiftLint failed: <reason>" warning is shown until
+  a lint succeeds again.
 - Build runner: a command whose job cannot start (`jobstart` returns 0 or -1)
   now ends as `failed` with exit code -1 instead of staying `running`, and
   an older command that exits after a newer one no longer overwrites the

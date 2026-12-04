@@ -13,6 +13,7 @@ function M.setup(opts)
     auto_fix = false, -- Auto-fix on save
   }, opts or {})
 
+  excluded = {}
   M.setup_autocmds()
 
   M.setup_commands()
@@ -107,7 +108,7 @@ function M.lint_file(filename)
 
   filename = filename or vim.api.nvim_buf_get_name(0)
 
-  local cmd = { swiftlint, "lint", filename }
+  local cmd = { swiftlint, "lint", "--force-exclude", filename }
 
   -- Add config file if found
   local config_file = M.find_config_file()
@@ -225,6 +226,8 @@ end
 local namespace = vim.api.nvim_create_namespace("swiftlint")
 local running = {} -- bufnr -> { handle = vim.SystemObj } of the lint in flight
 local timers = {} -- bufnr -> uv timer for debounced lints
+local failure_warned = {} -- bufnr -> true after warning that swiftlint failed
+local excluded = {} -- absolute path -> true when .swiftlint.yml excludes it
 
 -- Lint the buffer's current (possibly unsaved) text through `--use-stdin`,
 -- without blocking. A result for text that changed meanwhile is dropped, and
@@ -262,36 +265,92 @@ function M.lint_buffer_async(bufnr, opts)
   local name = vim.api.nvim_buf_get_name(bufnr)
   local cwd = name ~= "" and vim.fs.dirname(name) or nil
 
-  local ok, handle = pcall(vim.system, cmd, { stdin = text, text = true, cwd = cwd, timeout = 10000 }, function(obj)
-    vim.schedule(function()
-      if running[bufnr] ~= run or not vim.api.nvim_buf_is_valid(bufnr) then
-        return -- superseded by a newer lint, or the buffer is gone
-      end
-      if vim.api.nvim_buf_get_changedtick(bufnr) ~= tick then
-        return -- stale: the buffer changed while linting
-      end
-      running[bufnr] = nil
-      local diagnostics = {}
-      for _, diag in ipairs(M.parse_swiftlint_output(obj.stdout or "")) do
-        table.insert(diagnostics, {
-          lnum = diag.lnum,
-          col = diag.col,
-          severity = diag.severity,
-          message = diag.message,
-          source = diag.source,
-        })
-      end
-      vim.diagnostic.set(namespace, bufnr, diagnostics, {})
-      if opts.notify then
-        M.notify_summary(diagnostics)
-      end
-    end)
-  end)
-  if ok then
-    run.handle = handle
-  elseif running[bufnr] == run then
+  local function publish(obj)
+    if running[bufnr] ~= run or not vim.api.nvim_buf_is_valid(bufnr) then
+      return false -- superseded by a newer lint, or the buffer is gone
+    end
+    if vim.api.nvim_buf_get_changedtick(bufnr) ~= tick then
+      return false -- stale: the buffer changed while linting
+    end
     running[bufnr] = nil
+    -- swiftlint exits 0 (clean/warnings) or 2 (errors); anything else is a
+    -- crash (signal), a bad config or a timeout: keep the last good diagnostics
+    if (obj.signal or 0) ~= 0 or (obj.code ~= 0 and obj.code ~= 2) then
+      if not failure_warned[bufnr] then
+        failure_warned[bufnr] = true
+        local reason = vim.trim(obj.stderr or "")
+        reason = reason ~= "" and reason:match("[^\n]*$") or ("exit code " .. tostring(obj.code))
+        vim.notify("SwiftLint failed: " .. reason, vim.log.levels.WARN, { title = "swift.nvim" })
+      end
+      return true
+    end
+    failure_warned[bufnr] = nil
+    local diagnostics = {}
+    for _, diag in ipairs(M.parse_swiftlint_output(obj.stdout or "")) do
+      table.insert(diagnostics, {
+        lnum = diag.lnum,
+        col = diag.col,
+        severity = diag.severity,
+        message = diag.message,
+        source = diag.source,
+      })
+    end
+    vim.diagnostic.set(namespace, bufnr, diagnostics, {})
+    if opts.notify then
+      M.notify_summary(diagnostics)
+    end
+    return true
   end
+
+  local function start(argv, sys_opts, on_exit)
+    local ok, handle = pcall(vim.system, argv, sys_opts, function(obj)
+      vim.schedule(function()
+        on_exit(obj)
+      end)
+    end)
+    if ok then
+      run.handle = handle
+    elseif running[bufnr] == run then
+      running[bufnr] = nil
+    end
+  end
+
+  local function lint_stdin()
+    start(cmd, { stdin = text, text = true, cwd = cwd, timeout = 10000 }, publish)
+  end
+
+  -- stdin mode ignores paths, so `excluded:` in .swiftlint.yml never applies.
+  -- Ask swiftlint once per file whether it excludes it (--force-exclude on the
+  -- path on disk); files not written yet cannot be probed and are linted.
+  if name == "" or vim.fn.filereadable(name) == 0 or excluded[name] == false then
+    lint_stdin()
+    return
+  end
+  if excluded[name] then
+    running[bufnr] = nil
+    vim.diagnostic.reset(namespace, bufnr)
+    return
+  end
+  local probe = { swiftlint, "lint", "--quiet", "--force-exclude" }
+  if config_file then
+    vim.list_extend(probe, { "--config", config_file })
+  end
+  table.insert(probe, name)
+  start(probe, { text = true, cwd = cwd, timeout = 10000 }, function(obj)
+    if running[bufnr] ~= run then
+      return
+    end
+    local output = (obj.stdout or "") .. (obj.stderr or "")
+    excluded[name] = output:find("No lintable files found", 1, true) ~= nil
+    if excluded[name] then
+      running[bufnr] = nil
+      if vim.api.nvim_buf_is_valid(bufnr) then
+        vim.diagnostic.reset(namespace, bufnr)
+      end
+    else
+      lint_stdin()
+    end
+  end)
 end
 
 -- Debounced lint_buffer_async: edits within `debounce_ms` share one run.
@@ -340,6 +399,16 @@ function M.setup_autocmds()
     })
   end
 
+  -- exclusions are cached per file: forget them when the config changes
+  vim.api.nvim_create_autocmd("BufWritePost", {
+    group = augroup,
+    pattern = { ".swiftlint.yml", ".swiftlint.yaml" },
+    callback = function()
+      excluded = {}
+    end,
+    desc = "Re-check SwiftLint exclusions after editing its config",
+  })
+
   vim.api.nvim_create_autocmd("BufWipeout", {
     group = augroup,
     pattern = "*.swift",
@@ -350,6 +419,7 @@ function M.setup_autocmds()
         timers[args.buf] = nil
       end
       running[args.buf] = nil
+      failure_warned[args.buf] = nil
     end,
   })
 end
