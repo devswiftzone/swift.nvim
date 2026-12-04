@@ -19,6 +19,7 @@ Branch: feat/engine-agnostic-snippets-status-api · Delivery: ask-on-risk, relea
 - S12: "Un target elegido en otro proyecto puede romper el build del proyecto actual."
 - S13: "el swift lint me mostro dos errores ahora despues que guarde antes mientras editaba y cambiaba de modos no" + "si agrégalo" — lint the unsaved buffer asynchronously while editing (`lint_on_change`, debounced, `--use-stdin`); lint on save becomes async.
 - S14 (user "si" to): "Si SwiftLint falla (se cae o sale con error), los diagnósticos de lint se borran sin avisarte." and "Al leer por stdin, SwiftLint no conoce la ruta del archivo, así que ignora las exclusiones de .swiftlint.yml y analiza archivos que excluiste."
+- S15: "entro al path de contador y le doy vi abre y se queda dicendo swift package detected y se demora un mundo" — the first get_targets must not block on dump-package.
 
 ## Tasks
 
@@ -32,6 +33,7 @@ Route evidence: units share docs (README, DOCUMENTATION.md, doc/swift.txt), so w
 - [x] T6 (S8-S12) review follow-ups: jobstart failure, 0.8-safe find_root, command generations, pcall'd event, per-project target validation. Route: inline. Commit 3d7c88c. Risk: item 4 (command generations).
 - [x] T7 (S13) async SwiftLint on change and on save. Route: inline. Commit b07a486. Risk: item 4 (async job ordering).
 - [x] T8 (S14) linter failure handling + .swiftlint.yml exclusions (--force-exclude probe). Route: inline. Commit acd62e5. Risk: item 4 (async probe/lint chaining).
+- [x] T9 (S15) non-blocking first get_targets. Route: inline. Commit: see L23.
 
 ## Log
 
@@ -57,3 +59,4 @@ Route evidence: units share docs (README, DOCUMENTATION.md, doc/swift.txt), so w
 - L20: Native review a645b6c..4056058 (lineage review-a9ed7c71c90cccd9): consent granted; reliability opened correction R3-save-lint-notification-silently-removed (dropping the on-save summary was unrequested). Correction 3f21db9 under RED/GREEN restores the summary on save (declared 30 lines, actual 82 incl. test and moved code; budget 147). Targeted validation approved, acknowledged. Advisory follow-ups: R3/R4 swiftlint failure (non-zero exit, crash) silently clears diagnostics; R4 stdin lint ignores .swiftlint.yml path exclusions (needs --path); R3 on-save/auto-fix path untested.
 - L21 (user, verbatim): "si". Verified with swiftlint 0.65.1: stdin mode ignores paths, no --path option ("Error: Unknown option '--path'"); --force-exclude on disk honors `excluded` ("No lintable files found", exit 1); exit 2 = error violations; bad flag exit 64. Pre-existing: on-disk lint never passed --force-exclude, so exclusions were ignored before this branch too.
 - L22: T8 acd62e5. RED 3/4 on previous linter (4th pins existing behavior). Extra REDs found: SIGABRT from unreadable --config reported by vim.system as code 0 + signal 6 (was cleared as clean); exclusion cache not refreshed after saving .swiftlint.yml. E2E real swiftlint: excluded Gen/a.swift 0 diag, Src/b.swift 1 diag, broken config keeps 1 diag + "SwiftLint failed: Could not read configuration...". Suite 8 files green, linter 13/13; stylua clean.
+- L23 (user, verbatim): "ahora mismo tiene bugs entro al path de contador y le doy vi abre y se queda dicendo swift package detected y se demora un mundo luego le doy f y se demora otro mundo para cargar la lista de archivos". Cause: sync dump-package on empty cache while a build and two sourcekit-lsp index builds held .build. T9 2a1c06d: RED blocked 3041 ms with a hanging swift on PATH; GREEN. Real nvim in contador with index build running: startup 467 ms, get_targets 6 ms. `f` = :Tv files lists 7 files (fd honors .gitignore); its delay was CPU contention. Suite 8 files green; stylua also reformatted linter_spec.lua.
