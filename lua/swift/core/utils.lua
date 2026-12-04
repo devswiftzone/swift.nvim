@@ -10,7 +10,11 @@ function M.find_file_upwards(filename, start_path)
     if vim.fn.filereadable(file_path) == 1 or vim.fn.isdirectory(file_path) == 1 then
       return file_path
     end
-    path = vim.fn.fnamemodify(path, ":h")
+    local parent = vim.fn.fnamemodify(path, ":h")
+    if parent == path then
+      break -- a relative path stops at "." instead of reaching "/"
+    end
+    path = parent
   end
 
   return nil
@@ -55,7 +59,11 @@ function M.find_pattern_upwards(pattern, start_path)
     if #matches > 0 then
       return matches
     end
-    path = vim.fn.fnamemodify(path, ":h")
+    local parent = vim.fn.fnamemodify(path, ":h")
+    if parent == path then
+      break
+    end
+    path = parent
   end
 
   return {}
@@ -75,7 +83,8 @@ end
 function M.get_buffer_dir()
   local bufnr = vim.api.nvim_get_current_buf()
   local filepath = vim.api.nvim_buf_get_name(bufnr)
-  if filepath == "" then
+  -- terminals (term://...) and other non-file buffers have no directory
+  if filepath == "" or vim.bo[bufnr].buftype ~= "" or filepath:match("^%a[%w+.-]*://") then
     return vim.fn.getcwd()
   end
   return vim.fn.fnamemodify(filepath, ":p:h")

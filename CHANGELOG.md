@@ -53,6 +53,11 @@ versions with `vMAJOR.MINOR.PATCH` tags (0.0.x tags legacy, kept un-prefixed).
   `parse_dump_package(json)` and `parse_spm_manifest(path)` helpers.
 
 ### Fixed
+- Neovim froze when a terminal window (e.g. a television/fzf picker) was
+  current and a statusline called `require("swift").status()`: the terminal
+  buffer name (`term://...`) was used as a directory and
+  `find_file_upwards` looped forever at `"."`. Non-file buffers now use the
+  cwd, and upward searches stop when the parent no longer changes.
 - Opening a Swift package no longer freezes Neovim for up to 5 s: the first
   target lookup read `swift package dump-package` synchronously, which waits
   while a build or sourcekit-lsp's index build holds the `.build` lock. It now
