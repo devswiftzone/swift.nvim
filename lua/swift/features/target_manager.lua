@@ -299,6 +299,29 @@ function M.get_current_target()
   return nil
 end
 
+-- Target the user picked explicitly (:SwiftSelectTarget), or nil.
+-- Unlike get_current_target(), never falls back to a default.
+function M.get_selected_target()
+  return vim.b.swift_current_target or vim.g.swift_current_target
+end
+
+-- Current target as { name, type, selected } or nil. `selected` is false
+-- when the name is the default (first executable, then first target).
+function M.get_current_target_info()
+  local name = M.get_current_target()
+  if not name then
+    return nil
+  end
+  local target_type = "unknown"
+  for _, target in ipairs(M.get_targets()) do
+    if target.name == name then
+      target_type = target.type
+      break
+    end
+  end
+  return { name = name, type = target_type, selected = M.get_selected_target() ~= nil }
+end
+
 -- Set current target
 function M.set_current_target(target_name)
   -- Set both buffer-local and global

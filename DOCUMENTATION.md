@@ -770,9 +770,9 @@ Build, run, test, and clean Swift packages.
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `:SwiftBuild` | Build in debug mode | `:SwiftBuild` |
+| `:SwiftBuild` | Build in debug mode (only the selected target, if any) | `:SwiftBuild` |
 | `:SwiftBuild release` | Build in release mode | `:SwiftBuild release` |
-| `:SwiftRun` | Run executable | `:SwiftRun` |
+| `:SwiftRun` | Run the current executable target | `:SwiftRun` |
 | `:SwiftTest` | Run all tests | `:SwiftTest` |
 | `:SwiftTest <name>` | Run specific test | `:SwiftTest MyTest` |
 | `:SwiftClean` | Clean build artifacts | `:SwiftClean` |

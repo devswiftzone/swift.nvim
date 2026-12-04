@@ -18,6 +18,15 @@ versions with `vMAJOR.MINOR.PATCH` tags (0.0.x tags legacy, kept un-prefixed).
   (mini.snippets `gen_loader.from_lang()`, LuaSnip `from_vscode`) picks them
   up. `require("swift.features.snippets").get_snippets()` returns them as data.
 
+- `:SwiftBuild` builds only the target picked with `:SwiftSelectTarget`
+  (`--target <name>`); without a selection it still builds the whole package.
+  `:SwiftRun` runs the current target when it is executable
+  (`swift run <name>`).
+- The build runner records the last command's state (status, kind, target,
+  exit code, duration, unique error and warning counts) in
+  `require("swift.features.build_runner").get_state()` and fires
+  `User SwiftStatusChanged` when a command starts and ends.
+
 ### Fixed
 - LSP no longer crashes on Neovim 0.11+ with `path: expected string, got
   number`: the default `root_dir` now uses the `(bufnr, on_dir)` signature

@@ -28,11 +28,14 @@ Build, run and test (build_runner) ~
 
 :SwiftBuild [debug|release]                          *:SwiftBuild*
     Build the Swift package. Optional argument selects the configuration;
-    completion offers `debug` and `release`. Output is shown in the build
-    window configured by |swift-setup| (`output_position`, `output_height`).
+    completion offers `debug` and `release`. When a target was picked with
+    |:SwiftSelectTarget|, only that target is built (`--target <name>`);
+    otherwise the whole package. Output is shown in the build window
+    configured by |swift-setup| (`output_position`, `output_height`).
 
 :SwiftRun [args...]                                  *:SwiftRun*
-    Run the Swift package, forwarding extra arguments to `swift run`.
+    Run the current target when it is executable (`swift run <name>`),
+    otherwise the package's default product. Extra arguments are forwarded.
 
 :SwiftTest [args...]                                 *:SwiftTest*
     Run Swift tests, forwarding extra arguments to `swift test`.
