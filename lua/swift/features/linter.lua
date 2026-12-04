@@ -120,6 +120,28 @@ function M.lint_file(filename)
   return M.parse_swiftlint_output(obj.stdout or "")
 end
 
+-- "No SwiftLint issues found" or "SwiftLint: N error(s), M warning(s)"
+function M.notify_summary(diagnostics)
+  if #diagnostics == 0 then
+    vim.notify("No SwiftLint issues found", vim.log.levels.INFO, { title = "swift.nvim" })
+    return
+  end
+  local errors = 0
+  local warnings = 0
+  for _, diag in ipairs(diagnostics) do
+    if diag.severity == vim.diagnostic.severity.ERROR then
+      errors = errors + 1
+    elseif diag.severity == vim.diagnostic.severity.WARN then
+      warnings = warnings + 1
+    end
+  end
+  vim.notify(
+    string.format("SwiftLint: %d error(s), %d warning(s)", errors, warnings),
+    vim.log.levels.INFO,
+    { title = "swift.nvim" }
+  )
+end
+
 -- Lint current buffer
 function M.lint()
   local filename = vim.api.nvim_buf_get_name(0)
@@ -153,25 +175,7 @@ function M.lint()
   end
 
   vim.diagnostic.set(namespace, bufnr, buf_diagnostics, {})
-
-  if #buf_diagnostics == 0 then
-    vim.notify("No SwiftLint issues found", vim.log.levels.INFO, { title = "swift.nvim" })
-  else
-    local errors = 0
-    local warnings = 0
-    for _, diag in ipairs(buf_diagnostics) do
-      if diag.severity == vim.diagnostic.severity.ERROR then
-        errors = errors + 1
-      elseif diag.severity == vim.diagnostic.severity.WARN then
-        warnings = warnings + 1
-      end
-    end
-    vim.notify(
-      string.format("SwiftLint: %d error(s), %d warning(s)", errors, warnings),
-      vim.log.levels.INFO,
-      { title = "swift.nvim" }
-    )
-  end
+  M.notify_summary(buf_diagnostics)
 end
 
 -- Auto-fix lint issues
@@ -225,7 +229,9 @@ local timers = {} -- bufnr -> uv timer for debounced lints
 -- Lint the buffer's current (possibly unsaved) text through `--use-stdin`,
 -- without blocking. A result for text that changed meanwhile is dropped, and
 -- a new lint cancels the one in flight for the same buffer.
-function M.lint_buffer_async(bufnr)
+-- opts.notify: report the summary with vim.notify once published.
+function M.lint_buffer_async(bufnr, opts)
+  opts = opts or {}
   bufnr = bufnr or vim.api.nvim_get_current_buf()
   if not vim.api.nvim_buf_is_valid(bufnr) then
     return
@@ -276,6 +282,9 @@ function M.lint_buffer_async(bufnr)
         })
       end
       vim.diagnostic.set(namespace, bufnr, diagnostics, {})
+      if opts.notify then
+        M.notify_summary(diagnostics)
+      end
     end)
   end)
   if ok then
@@ -313,7 +322,7 @@ function M.setup_autocmds()
         if config.auto_fix then
           M.fix()
         else
-          M.lint_buffer_async(args.buf)
+          M.lint_buffer_async(args.buf, { notify = true })
         end
       end,
       desc = "Lint Swift file on save",

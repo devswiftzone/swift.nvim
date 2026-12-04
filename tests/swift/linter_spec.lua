@@ -102,6 +102,31 @@ describe("linter", function()
     vim.api.nvim_buf_delete(bufnr, { force = true })
   end)
 
+  it("notifies the lint summary after :write, as before", function()
+    local path
+    path, dir = fake_swiftlint('cat >/dev/null; echo "<nopath>:1:1: error: bad (rule)"')
+    linter.setup({ swiftlint_path = path, lint_on_save = true, lint_on_change = false })
+    local file = vim.fn.tempname() .. ".swift"
+    vim.cmd.edit(file)
+    local bufnr = vim.api.nvim_get_current_buf()
+    vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { "let a = 1" })
+
+    local messages = {}
+    local orig = vim.notify
+    vim.notify = function(msg)
+      table.insert(messages, msg)
+    end
+    vim.cmd("silent write")
+    vim.wait(3000, function()
+      return #messages > 0
+    end, 20)
+    vim.notify = orig
+
+    assert.are.same({ "SwiftLint: 1 error(s), 0 warning(s)" }, messages)
+    vim.api.nvim_buf_delete(bufnr, { force = true })
+    vim.fn.delete(file)
+  end)
+
   it("debounces lint requests from edits into one run", function()
     linter.setup({ lint_on_save = false, lint_on_change = false, debounce_ms = 100 })
     local bufnr = swift_buffer({ "let a = 1" })

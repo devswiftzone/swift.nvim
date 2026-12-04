@@ -28,9 +28,9 @@ versions with `vMAJOR.MINOR.PATCH` tags (0.0.x tags legacy, kept un-prefixed).
 - SwiftLint runs while you edit: with `linter.lint_on_change` (default on) the
   unsaved buffer is linted through `swiftlint lint --use-stdin` on
   `BufReadPost`, `InsertLeave` and `TextChanged`, debounced by
-  `linter.debounce_ms` (500). Lint on save is now asynchronous and silent
-  instead of blocking up to 5 s and notifying on every write; results for
-  outdated text or superseded runs are dropped. `:SwiftLint` is unchanged.
+  `linter.debounce_ms` (500). Lint on save is now asynchronous instead of
+  blocking up to 5 s, and still notifies its summary; results for outdated
+  text or superseded runs are dropped. `:SwiftLint` is unchanged.
 - Snippets ship as `snippets/swift.json` (VSCode format) declared in
   `package.json`. Any engine that loads that format from the runtimepath
   (mini.snippets `gen_loader.from_lang()`, LuaSnip `from_vscode`) picks them
