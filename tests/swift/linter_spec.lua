@@ -32,6 +32,12 @@ describe("linter", function()
     end
   end)
 
+  it("setup() resets its own exclusion cache without leaking a global", function()
+    _G.excluded = nil
+    linter.setup({ lint_on_save = false, lint_on_change = false })
+    assert.is_nil(rawget(_G, "excluded"))
+  end)
+
   it("parses stdin output that reports <nopath>", function()
     local diags = linter.parse_swiftlint_output("<nopath>:2:5: error: Bad name (identifier_name)\n")
     assert.are.equal(1, #diags)

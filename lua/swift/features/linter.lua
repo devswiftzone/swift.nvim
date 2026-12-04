@@ -1,6 +1,9 @@
 local M = {}
 
 local config = {}
+-- absolute path -> true when .swiftlint.yml excludes it (declared before
+-- setup(), which resets it)
+local excluded = {}
 
 function M.setup(opts)
   config = vim.tbl_deep_extend("force", {
@@ -227,7 +230,6 @@ local namespace = vim.api.nvim_create_namespace("swiftlint")
 local running = {} -- bufnr -> { handle = vim.SystemObj } of the lint in flight
 local timers = {} -- bufnr -> uv timer for debounced lints
 local failure_warned = {} -- bufnr -> true after warning that swiftlint failed
-local excluded = {} -- absolute path -> true when .swiftlint.yml excludes it
 
 -- Lint the buffer's current (possibly unsaved) text through `--use-stdin`,
 -- without blocking. A result for text that changed meanwhile is dropped, and
