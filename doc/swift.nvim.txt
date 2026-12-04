@@ -1,0 +1,2126 @@
+*swift.nvim.txt*                                  Swift development for Neovim
+                                                            For Neovim >= 0.10
+
+==============================================================================
+Table of Contents                               *swift.nvim-table-of-contents*
+
+1. Installation                                      |swift.nvim-installation|
+  - Requirements                        |swift.nvim-installation-requirements|
+  - Install the plugin            |swift.nvim-installation-install-the-plugin|
+  - Verify the installation  |swift.nvim-installation-verify-the-installation|
+  - Read the documentation offline|swift.nvim-installation-read-the-documentation-offline|
+2. Getting started                                |swift.nvim-getting-started|
+  - Open a project                 |swift.nvim-getting-started-open-a-project|
+  - Select a target               |swift.nvim-getting-started-select-a-target|
+  - Build, run and test       |swift.nvim-getting-started-build,-run-and-test|
+  - Read the diagnostics     |swift.nvim-getting-started-read-the-diagnostics|
+  - Workflows                           |swift.nvim-getting-started-workflows|
+3. Configuration                                    |swift.nvim-configuration|
+  - Minimal setup                     |swift.nvim-configuration-minimal-setup|
+  - Defaults                               |swift.nvim-configuration-defaults|
+  - Options                                 |swift.nvim-configuration-options|
+  - Examples                               |swift.nvim-configuration-examples|
+4. Commands                                              |swift.nvim-commands|
+  - Project                                      |swift.nvim-commands-project|
+  - Build and run                          |swift.nvim-commands-build-and-run|
+  - Targets                                      |swift.nvim-commands-targets|
+  - LSP                                              |swift.nvim-commands-lsp|
+  - Formatting and linting        |swift.nvim-commands-formatting-and-linting|
+  - Debugging                                  |swift.nvim-commands-debugging|
+  - Xcode                                          |swift.nvim-commands-xcode|
+  - Snippets                                    |swift.nvim-commands-snippets|
+  - Environment                              |swift.nvim-commands-environment|
+  - Experimental                            |swift.nvim-commands-experimental|
+5. Keymaps                                                |swift.nvim-keymaps|
+  - LSP buffer keymaps                 |swift.nvim-keymaps-lsp-buffer-keymaps|
+  - Change or remove the defaults|swift.nvim-keymaps-change-or-remove-the-defaults|
+  - Recipe keymaps                         |swift.nvim-keymaps-recipe-keymaps|
+6. LSP                                                        |swift.nvim-lsp|
+  - How the client is set up         |swift.nvim-lsp-how-the-client-is-set-up|
+  - Project root                                 |swift.nvim-lsp-project-root|
+  - Completion                                     |swift.nvim-lsp-completion|
+  - Inlay hints                                   |swift.nvim-lsp-inlay-hints|
+  - Keymaps                                           |swift.nvim-lsp-keymaps|
+  - Configure the server yourself|swift.nvim-lsp-configure-the-server-yourself|
+7. Build and run                                    |swift.nvim-build-and-run|
+  - Commands                               |swift.nvim-build-and-run-commands|
+  - Targets                                 |swift.nvim-build-and-run-targets|
+  - Build state                         |swift.nvim-build-and-run-build-state|
+8. Formatting                                          |swift.nvim-formatting|
+  - Which formatter runs          |swift.nvim-formatting-which-formatter-runs|
+  - How each formatter is called|swift.nvim-formatting-how-each-formatter-is-called|
+  - Format on save                      |swift.nvim-formatting-format-on-save|
+9. Linting                                                |swift.nvim-linting|
+  - When it lints                           |swift.nvim-linting-when-it-lints|
+  - Configuration file and exclusions|swift.nvim-linting-configuration-file-and-exclusions|
+  - When SwiftLint fails             |swift.nvim-linting-when-swiftlint-fails|
+  - Auto-fix                                     |swift.nvim-linting-auto-fix|
+10. Debugging                                           |swift.nvim-debugging|
+  - Quick path                               |swift.nvim-debugging-quick-path|
+  - Which executable is debugged|swift.nvim-debugging-which-executable-is-debugged|
+  - LLDB                                           |swift.nvim-debugging-lldb|
+  - Debug window                           |swift.nvim-debugging-debug-window|
+  - nvim-dap                                   |swift.nvim-debugging-nvim-dap|
+11. Xcode                                                   |swift.nvim-xcode|
+  - Build a scheme                           |swift.nvim-xcode-build-a-scheme|
+  - Open in Xcode                             |swift.nvim-xcode-open-in-xcode|
+  - Limits                                           |swift.nvim-xcode-limits|
+12. Snippets                                             |swift.nvim-snippets|
+  - Load the snippets                  |swift.nvim-snippets-load-the-snippets|
+  - Use them                                    |swift.nvim-snippets-use-them|
+  - Read the snippets from Lua|swift.nvim-snippets-read-the-snippets-from-lua|
+  - Add a snippet                          |swift.nvim-snippets-add-a-snippet|
+  - Available snippets                |swift.nvim-snippets-available-snippets|
+13. Statusline                                         |swift.nvim-statusline|
+  - Data                                          |swift.nvim-statusline-data|
+  - When to redraw                      |swift.nvim-statusline-when-to-redraw|
+  - Examples                                  |swift.nvim-statusline-examples|
+14. Troubleshooting                               |swift.nvim-troubleshooting|
+  - Where to look                   |swift.nvim-troubleshooting-where-to-look|
+  - Common problems               |swift.nvim-troubleshooting-common-problems|
+  - FAQ                                       |swift.nvim-troubleshooting-faq|
+
+==============================================================================
+1. Installation                                      *swift.nvim-installation*
+
+Install a Swift toolchain, add the plugin with your plugin manager, call
+`require("swift").setup()`, then run `:checkhealth swift`.
+
+
+REQUIREMENTS                            *swift.nvim-installation-requirements*
+
+  -----------------------------------------------------------------------
+  Tool              Needed for                       Notes
+  ----------------- -------------------------------- --------------------
+  Neovim 0.10+      Everything                       The plugin runs
+                                                     external tools with
+                                                     vim.system(), added
+                                                     in 0.10. On 0.11+
+                                                     the LSP uses the
+                                                     native
+                                                     vim.lsp.config.
+
+  Swift toolchain   Build, run, test, targets        Provides swift,
+                                                     sourcekit-lsp and
+                                                     lldb.
+
+  sourcekit-lsp     LSP                              Ships with the
+                                                     toolchain and with
+                                                     Xcode.
+
+  nvim-lspconfig    LSP on Neovim 0.10 only          Not used on Neovim
+                                                     0.11+.
+
+  swift-format or   Formatting                       Optional.
+  swiftformat                                        swift-format is
+                                                     preferred when both
+                                                     are installed.
+
+  SwiftLint         Linting                          Optional.
+
+  lldb              Debugging                        Ships with the
+                                                     toolchain.
+
+  lldb-dap and      nvim-dap integration             Optional; only when
+  nvim-dap                                           you debug through
+                                                     nvim-dap.
+
+  Xcode command     Xcode                            macOS only; provides
+  line tools                                         xcodebuild.
+
+  nvim-cmp,         Optional integrations            cmp_nvim_lsp
+  telescope.nvim                                     capabilities and the
+                                                     Telescope pickers.
+
+  A snippet engine  Snippets                         Optional; any engine
+                                                     that loads
+                                                     VSCode-format
+                                                     snippets.
+  -----------------------------------------------------------------------
+
+INSTALL THE SWIFT TOOLCHAIN ~
+
+Follow the official instructions at <https://www.swift.org/install/>. On Linux
+and macOS the recommended installer is swiftly
+<https://github.com/swiftlang/swiftly>, which also lets you switch versions:
+
+>bash
+    swiftly install latest
+    swift --version
+    sourcekit-lsp --help
+<
+
+On macOS, Xcode or `xcode-select --install` also provides the toolchain.
+
+If the project has a `.swift-version` file, `:checkhealth swift` and
+`:SwiftValidateEnvironment` compare it with the installed version.
+
+
+INSTALL THE OPTIONAL TOOLS ~
+
+>bash
+    # macOS (Homebrew)
+    brew install swift-format swiftformat swiftlint
+<
+
+On Linux, install them from their release pages or build them with `swift
+build`. Recent Swift toolchains include `swift-format`.
+
+
+INSTALL THE PLUGIN                *swift.nvim-installation-install-the-plugin*
+
+The plugin does nothing until you call `require("swift").setup()`. With no
+arguments it uses the defaults described in Configuration <configuration.md>.
+
+
+LAZY.NVIM ~
+
+>lua
+    {
+      "devswiftzone/swift.nvim",
+      ft = "swift",
+      opts = {}, -- passed to require("swift").setup()
+    }
+<
+
+With LazyVim, put that spec in `~/.config/nvim/lua/plugins/swift.lua` and wrap
+it in `return { ... }`.
+
+
+VIM.PACK (NEOVIM 0.12) ~
+
+>lua
+    vim.pack.add({ "https://github.com/devswiftzone/swift.nvim" })
+    require("swift").setup()
+<
+
+
+PACKER.NVIM ~
+
+>lua
+    use({
+      "devswiftzone/swift.nvim",
+      ft = "swift",
+      config = function()
+        require("swift").setup()
+      end,
+    })
+<
+
+
+VIM-PLUG ~
+
+>vim
+    Plug 'devswiftzone/swift.nvim'
+
+    " after plug#end()
+    lua require("swift").setup()
+<
+
+
+LOCAL CHECKOUT ~
+
+To work on the plugin itself, load a clone instead of the published version.
+With lazy.nvim:
+
+>lua
+    {
+      dir = "~/projects/swift.nvim",
+      ft = "swift",
+      opts = {},
+    }
+<
+
+Without a plugin manager, prepend the clone to the runtimepath:
+
+>lua
+    vim.opt.rtp:prepend(vim.fn.expand("~/projects/swift.nvim"))
+    require("swift").setup()
+<
+
+
+VERIFY THE INSTALLATION      *swift.nvim-installation-verify-the-installation*
+
+>vim
+    :checkhealth swift
+<
+
+The check reports:
+
+- whether the plugin and its configuration load, and which features are
+    enabled;
+- the Swift compiler, its version, the `.swift-version` requirement and
+    whether `swiftly` is installed;
+- the detected project in the current directory;
+- sourcekit-lsp, whether the client is active, and whether native
+    `vim.lsp.config` or nvim-lspconfig is used;
+- swift-format or swiftformat, their config file, and SwiftLint;
+- on macOS, `xcodebuild` and the Xcode command line tools;
+- the snippet file and how many snippets it holds;
+- the LLDB path and whether a debug session is running.
+
+To keep the check fast it does not list targets or run `swiftly list`; use
+`:SwiftTargets` and `:SwiftVersionInfo` for those.
+
+
+READ THE DOCUMENTATION OFFLINE *swift.nvim-installation-read-the-documentation-offline*
+
+This documentation is also shipped as Neovim help and as a man page, both
+generated from these pages.
+
+- In Neovim: `:help swift.nvim`, or a command directly, e.g. `:help :SwiftBuild`.
+    Plugin managers generate the help tags; with a local checkout run
+    `:helptags doc`.
+- In a terminal: `man swift.nvim`. Install the page from a checkout with
+    `scripts/gen-docs.sh --install-man`, which copies it to
+    `~/.local/share/man/man7`. If `man` does not find it, that directory is not
+    in your man path: add `export MANPATH="$HOME/.local/share/man:$MANPATH"`
+    to your shell profile, or read the file directly with
+    `man ./man/swift.nvim.7`.
+
+
+==============================================================================
+2. Getting started                                *swift.nvim-getting-started*
+
+Open a Swift file inside a project, pick a target, build, and read the
+diagnostics. This page walks through a first session; the full lists live in
+Commands <commands.md> and Configuration <configuration.md>.
+
+
+OPEN A PROJECT                     *swift.nvim-getting-started-open-a-project*
+
+>bash
+    cd MyPackage
+    nvim Sources/MyPackage/main.swift
+<
+
+When you enter a Swift buffer, swift.nvim looks upwards from the file’s
+directory for a project:
+
+  Marker          Project type
+  --------------- -----------------------------
+  Package.swift   spm (Swift Package Manager)
+  *.xcodeproj     xcode_project
+  *.xcworkspace   xcode_workspace
+The nearest marker wins. When several sit in the same directory, a workspace
+beats a project, and a project beats a package. A notification names the
+detected project (turn it off with `features.project_detector.show_notification
+= false`). Detection runs again when you change directory with `:cd`.
+
+>vim
+    :SwiftProjectInfo    " show the detected project
+    :SwiftDetectProject  " clear the cache and detect again
+<
+
+The type and root are also stored in `b:swift_project_type` and
+`b:swift_project_root`.
+
+
+SELECT A TARGET                   *swift.nvim-getting-started-select-a-target*
+
+>vim
+    :SwiftTargets        " list targets; the current one is marked
+    :SwiftSelectTarget   " pick one with vim.ui.select
+    :SwiftCurrentTarget  " print the current target
+<
+
+Without a selection the current target is the first executable target, or the
+first target. See Build and run <features/build-and-run.md> for how the
+selection changes `:SwiftBuild` and `:SwiftRun`.
+
+
+BUILD, RUN AND TEST           *swift.nvim-getting-started-build,-run-and-test*
+
+>vim
+    :SwiftBuild          " swift build -c debug
+    :SwiftRun            " swift run
+    :SwiftTest           " swift test
+<
+
+Output streams into a split at the bottom; press `q` in it, or run
+`:SwiftBuildClose`, to close it. A notification reports success or the exit
+code. These commands work in Swift packages; for Xcode projects use
+`:SwiftXcodeBuild` <features/xcode.md>.
+
+
+READ THE DIAGNOSTICS         *swift.nvim-getting-started-read-the-diagnostics*
+
+- sourcekit-lsp reports errors and warnings as you type. Jump between them
+    with `[d` and `]d` (see Keymaps <keymaps.md>).
+- SwiftLint diagnostics appear on open, after edits and after saving (see
+    Linting <features/linting.md>).
+- The last build’s error and warning counts are available to your statusline
+    (see Statusline <features/statusline.md>).
+
+
+WORKFLOWS                               *swift.nvim-getting-started-workflows*
+
+
+EVERYDAY DEVELOPMENT ~
+
+1. Open a file; the LSP attaches and the project is detected.
+2. Edit with completion, `gd`, `K` and `<leader>ca`.
+3. Format with `:SwiftFormat` (or enable `format_on_save`).
+4. `:SwiftBuild`, then `:SwiftTest`.
+
+
+DEBUGGING AN EXECUTABLE ~
+
+1. `:SwiftSelectTarget` and pick the executable.
+2. Put the cursor on a line and run `:SwiftBreakpointToggle`.
+3. `:SwiftBuildAndDebug` builds in debug mode and starts LLDB.
+4. `:SwiftDebugCommand run` launches the program; then step with
+`:SwiftDebugStepOver`, `:SwiftDebugStepInto` and `:SwiftDebugContinue`.
+
+Details in Debugging <features/debugging.md>.
+
+
+RELEASE BUILD ~
+
+>vim
+    :SwiftBuild release   " swift build -c release
+<
+
+The release binary is in `.build/release/`.
+
+
+==============================================================================
+3. Configuration                                    *swift.nvim-configuration*
+
+Call `require("swift").setup(opts)` once. Every key is optional: your table is
+deep-merged over the defaults below, so set only what you change. This page is
+the only full reference; feature pages link here.
+
+
+MINIMAL SETUP                         *swift.nvim-configuration-minimal-setup*
+
+>lua
+    require("swift").setup()
+<
+
+Turn a feature off with `enabled = false`:
+
+>lua
+    require("swift").setup({
+      features = {
+        linter = { enabled = false },
+        xcode = { enabled = false },
+      },
+    })
+<
+
+
+DEFAULTS                                   *swift.nvim-configuration-defaults*
+
+>lua
+    require("swift").setup({
+      enabled = true,
+      log_level = "info",
+      features = {
+        project_detector = {
+          enabled = true,
+          auto_detect = true,
+          show_notification = true,
+          cache_results = true,
+        },
+        build_runner = {
+          enabled = true,
+          auto_save = true,
+          show_output = true,
+          output_position = "botright",
+          output_height = 15,
+          close_on_success = false,
+          focus_on_open = false,
+        },
+        lsp = {
+          enabled = true,
+          auto_setup = true,
+          sourcekit_path = nil,
+          inlay_hints = true,
+          semantic_tokens = true,
+          on_attach = nil,
+          capabilities = nil,
+          cmd = nil,
+          root_dir = nil,
+          filetypes = { "swift" },
+          settings = {},
+        },
+        formatter = {
+          enabled = true,
+          tool = nil,
+          format_on_save = false,
+          config_file = nil,
+          swift_format_path = nil,
+          swiftformat_path = nil,
+        },
+        linter = {
+          enabled = true,
+          swiftlint_path = nil,
+          lint_on_save = true,
+          lint_on_change = true,
+          debounce_ms = 500,
+          auto_fix = false,
+          config_file = nil,
+        },
+        xcode = {
+          enabled = true,
+          default_scheme = nil,
+          default_simulator = nil,
+          show_output = true,
+          output_position = "botright",
+          output_height = 15,
+          focus_on_open = false,
+        },
+        target_manager = {
+          enabled = true,
+          cache_timeout = 60,
+        },
+        snippets = {
+          enabled = true,
+        },
+        debugger = {
+          enabled = true,
+          lldb_path = nil,
+          signs = {
+            breakpoint = "●",
+            current_line = "➤",
+          },
+          colors = {
+            breakpoint = "DiagnosticError",
+            current_line = "DiagnosticInfo",
+          },
+          window = {
+            position = "bottom",
+            size = 15,
+          },
+          auto_setup = true,
+          stop_on_entry = false,
+          show_console = true,
+          wait_for_debugger = false,
+        },
+        preview_panel = {
+          enabled = true,
+          position = "right",
+          width = 40,
+          auto_open = false,
+          server_port = 8080,
+          open_browser = true,
+        },
+      },
+    })
+<
+
+
+OPTIONS                                     *swift.nvim-configuration-options*
+
+Every feature table accepts `enabled` (boolean, default `true`). When it is
+`false` the feature is not loaded and its commands do not exist.
+
+
+TOP LEVEL ~
+
+  ------------------------------------------------------------------------
+  Option             Type          Default              Effect
+  ------------------ ------------- -------------------- ------------------
+  enabled            boolean       true                 Not read by the
+                                                        current code.
+
+  log_level          string        "info"               Not read by the
+                                                        current code;
+                                                        messages always go
+                                                        through
+                                                        vim.notify.
+  ------------------------------------------------------------------------
+
+PROJECT_DETECTOR ~
+
+  ----------------------------------------------------------------------------
+  Option              Type          Default              Effect
+  ------------------- ------------- -------------------- ---------------------
+  auto_detect         boolean       true                 Detect on
+                                                         BufEnter/BufNewFile
+                                                         of *.swift and on
+                                                         DirChanged.
+
+  show_notification   boolean       true                 Notify the detected
+                                                         project’s type and
+                                                         name.
+
+  cache_results       boolean       true                 Cache the result per
+                                                         directory.
+  ----------------------------------------------------------------------------
+
+BUILD_RUNNER ~
+
+See Build and run <features/build-and-run.md>.
+
+  ------------------------------------------------------------------------
+  Option             Type          Default              Effect
+  ------------------ ------------- -------------------- ------------------
+  auto_save          boolean       true                 Run :wall before
+                                                        each command.
+
+  show_output        boolean       true                 Open the output
+                                                        split.
+
+  output_position    string        "botright"           Split modifier
+                                                        used to open the
+                                                        output window.
+
+  output_height      number        15                   Output window
+                                                        height.
+
+  close_on_success   boolean       false                Close the output
+                                                        window one second
+                                                        after a successful
+                                                        command.
+
+  focus_on_open      boolean       false                Move the cursor
+                                                        into the output
+                                                        window.
+  ------------------------------------------------------------------------
+
+LSP ~
+
+See LSP <features/lsp.md>.
+
+  -----------------------------------------------------------------------------------
+  Option             Type          Default              Effect
+  ------------------ ------------- -------------------- -----------------------------
+  auto_setup         boolean       true                 Register and enable the
+                                                        sourcekit client during
+                                                        setup().
+
+  sourcekit_path     string        nil                  Path to sourcekit-lsp;
+                                                        detected when nil.
+
+  inlay_hints        boolean       true                 Enable inlay hints on attach
+                                                        (Neovim 0.10+).
+
+  semantic_tokens    boolean       true                 No effect: Neovim handles
+                                                        semantic tokens itself.
+
+  on_attach          function      nil                  function(client, bufnr)
+                                                        called after the default
+                                                        keymaps are set.
+
+  capabilities       table         nil                  Client capabilities; default
+                                                        comes from
+                                                        make_client_capabilities(),
+                                                        extended by cmp_nvim_lsp when
+                                                        installed.
+
+  cmd                table         nil                  Server command; default
+                                                        { sourcekit_path }.
+
+  root_dir           function      nil                  Root resolver, passed through
+                                                        unchanged. On 0.11+ its
+                                                        signature is
+                                                        function(bufnr, on_dir).
+
+  filetypes          table         { "swift" }          Filetypes the client attaches
+                                                        to.
+
+  settings           table         {}                   Sent to the server as
+                                                        settings.
+  -----------------------------------------------------------------------------------
+
+FORMATTER ~
+
+See Formatting <features/formatting.md>.
+
+  -------------------------------------------------------------------------
+  Option              Type          Default              Effect
+  ------------------- ------------- -------------------- ------------------
+  tool                string        nil                  "swift-format" or
+                                                         "swiftformat";
+                                                         detected when nil
+                                                         (swift-format
+                                                         first).
+
+  format_on_save      boolean       false                Format *.swift
+                                                         buffers on
+                                                         BufWritePre.
+
+  config_file         string        nil                  Formatter config;
+                                                         otherwise
+                                                         .swift-format or
+                                                         .swiftformat found
+                                                         upwards.
+
+  swift_format_path   string        nil                  Path to
+                                                         swift-format;
+                                                         detected when nil.
+
+  swiftformat_path    string        nil                  Path to
+                                                         swiftformat;
+                                                         detected when nil.
+  -------------------------------------------------------------------------
+
+LINTER ~
+
+See Linting <features/linting.md>.
+
+  ----------------------------------------------------------------------------
+  Option             Type          Default              Effect
+  ------------------ ------------- -------------------- ----------------------
+  swiftlint_path     string        nil                  Path to swiftlint;
+                                                        detected when nil.
+
+  lint_on_save       boolean       true                 Lint after :write,
+                                                        asynchronously.
+
+  lint_on_change     boolean       true                 Lint the unsaved
+                                                        buffer on BufReadPost,
+                                                        InsertLeave and
+                                                        TextChanged.
+
+  debounce_ms        number        500                  Delay after the last
+                                                        edit before
+                                                        lint_on_change runs.
+
+  auto_fix           boolean       false                On save, run
+                                                        swiftlint lint --fix
+                                                        instead of a plain
+                                                        lint (needs
+                                                        lint_on_save).
+
+  config_file        string        nil                  SwiftLint config;
+                                                        otherwise
+                                                        .swiftlint.yml or
+                                                        .swiftlint.yaml found
+                                                        upwards.
+  ----------------------------------------------------------------------------
+
+XCODE ~
+
+See Xcode <features/xcode.md>.
+
+  -------------------------------------------------------------------------
+  Option              Type          Default              Effect
+  ------------------- ------------- -------------------- ------------------
+  default_scheme      string        nil                  Scheme for
+                                                         :SwiftXcodeBuild
+                                                         without an
+                                                         argument.
+
+  default_simulator   string        nil                  Not read by the
+                                                         current code.
+
+  show_output         boolean       true                 Open the build
+                                                         output split.
+
+  output_position     string        "botright"           Split modifier for
+                                                         the output window.
+
+  output_height       number        15                   Output window
+                                                         height.
+
+  focus_on_open       boolean       false                Move the cursor
+                                                         into the output
+                                                         window.
+  -------------------------------------------------------------------------
+
+TARGET_MANAGER ~
+
+  ------------------------------------------------------------------------
+  Option             Type          Default              Effect
+  ------------------ ------------- -------------------- ------------------
+  cache_timeout      number        60                   Not read: the
+                                                        target cache
+                                                        lifetime is fixed
+                                                        at 60 seconds.
+
+  ------------------------------------------------------------------------
+
+SNIPPETS ~
+
+Only `enabled`, which controls `:SwiftSnippets`. Snippet engines load the
+snippet file on their own; see Snippets <features/snippets.md>.
+
+
+DEBUGGER ~
+
+See Debugging <features/debugging.md>.
+
+  ---------------------------------------------------------------------------
+  Option                Type          Default              Effect
+  --------------------- ------------- -------------------- ------------------
+  lldb_path             string        nil                  Path to lldb;
+                                                           detected when nil.
+
+  signs.breakpoint      string        "●"                  Breakpoint sign
+                                                           text.
+
+  signs.current_line    string        "➤"                  Current-line sign
+                                                           text.
+
+  colors.breakpoint     string        "DiagnosticError"    Highlight group of
+                                                           the breakpoint
+                                                           sign.
+
+  colors.current_line   string        "DiagnosticInfo"     Highlight group of
+                                                           the current-line
+                                                           sign.
+
+  window.position       string        "bottom"             Debug output
+                                                           window: "bottom",
+                                                           "right" or
+                                                           "float".
+
+  window.size           number        15                   Height (bottom) or
+                                                           width (right);
+                                                           ignored by
+                                                           "float".
+
+  auto_setup            boolean       true                 Not read by the
+                                                           current code.
+
+  stop_on_entry         boolean       false                Not read by the
+                                                           current code.
+
+  show_console          boolean       true                 Not read by the
+                                                           current code.
+
+  wait_for_debugger     boolean       false                Not read by the
+                                                           current code.
+  ---------------------------------------------------------------------------
+
+PREVIEW_PANEL (EXPERIMENTAL) ~
+
+The preview panel is a prototype: it lists `#Preview` blocks, but the static
+and interactive previews it opens are placeholders. Turn it off with `enabled =
+false` if you do not want `:SwiftPreviewPanel`.
+
+  ------------------------------------------------------------------------
+  Option             Type          Default              Effect
+  ------------------ ------------- -------------------- ------------------
+  position           string        "right"              "right", "left" or
+                                                        "bottom".
+
+  width              number        40                   Panel width
+                                                        (height for
+                                                        "bottom").
+
+  auto_open          boolean       false                Not read by the
+                                                        current code.
+
+  server_port        number        8080                 Port opened in the
+                                                        browser by the
+                                                        interactive mode.
+
+  open_browser       boolean       true                 Open the browser
+                                                        in the interactive
+                                                        mode.
+  ------------------------------------------------------------------------
+
+EXAMPLES                                   *swift.nvim-configuration-examples*
+
+Ready-made configurations live in `examples/`
+<https://github.com/devswiftzone/swift.nvim/tree/main/examples>:
+`minimal-config.lua`, `lazyvim-config.lua`, `advanced-config.lua`,
+`debugger-config.lua`, `local-dev-config.lua` and `statusline.lua`.
+
+
+==============================================================================
+4. Commands                                              *swift.nvim-commands*
+
+Every command below exists after `require("swift").setup()`. Commands of a
+disabled feature are not created. Arguments in braces are described next to
+each command.
+
+
+PROJECT                                          *swift.nvim-commands-project*
+
+
+                                                         *:SwiftProjectInfo*
+
+
+:SwiftProjectInfo                      Print the detected project: type, root, and manifest, project or workspace
+                                       path.
+
+
+                                                       *:SwiftDetectProject*
+
+
+:SwiftDetectProject                    Clear the detection cache, detect again and print the result.
+
+
+
+
+BUILD AND RUN                              *swift.nvim-commands-build-and-run*
+
+These work in Swift packages (`Package.swift`). See Build and run
+<features/build-and-run.md>.
+
+
+                                                               *:SwiftBuild*
+
+
+:SwiftBuild {configuration}            Run `swift build`. `{configuration}` is optional: `debug` (default) or
+                                       `release` add `-c debug` or `-c release`; any other text is passed to
+                                       `swift build` as is. Adds `--target <name>` when a target is selected.
+                                       Completes `debug` and `release`.
+
+
+                                                                 *:SwiftRun*
+
+
+:SwiftRun {args}                       Run `swift run`, adding the current target’s name when it is an executable.
+                                       Optional `{args}` are appended after it.
+
+
+                                                                *:SwiftTest*
+
+
+:SwiftTest {args}                      Run `swift test`. Optional `{args}` are appended, for example
+                                       `--filter MyTests`.
+
+
+                                                               *:SwiftClean*
+
+
+:SwiftClean                            Run `swift package clean`.
+
+
+                                                          *:SwiftBuildClose*
+
+
+:SwiftBuildClose                       Close the build output window.
+
+
+
+
+TARGETS                                          *swift.nvim-commands-targets*
+
+
+                                                             *:SwiftTargets*
+
+
+:SwiftTargets                          List the project’s targets with their type and mark the current one.
+                                       Refreshes the target cache.
+
+
+                                                        *:SwiftSelectTarget*
+
+
+:SwiftSelectTarget                     Pick the current target with `vim.ui.select`.
+
+
+                                                       *:SwiftCurrentTarget*
+
+
+:SwiftCurrentTarget                    Print the selected target, or the default one.
+
+
+                                                    *:SwiftTelescopeTargets*
+
+
+:SwiftTelescopeTargets                 Pick the current target with Telescope. Needs telescope.nvim.
+
+
+
+
+LSP                                                  *swift.nvim-commands-lsp*
+
+
+                                                    *:SwiftToggleInlayHints*
+
+
+:SwiftToggleInlayHints                 Toggle inlay hints for the current buffer. Needs Neovim 0.10+.
+
+
+
+
+FORMATTING AND LINTING            *swift.nvim-commands-formatting-and-linting*
+
+
+                                                              *:SwiftFormat*
+
+
+:SwiftFormat                           Format the current buffer with swift-format or swiftformat. See
+                                       Formatting <features/formatting.md>.
+
+
+                                                     *:SwiftFormatSelection*
+
+
+:SwiftFormatSelection                  Format the visual selection with swift-format. With swiftformat it formats
+                                       the whole buffer.
+
+
+                                                                *:SwiftLint*
+
+
+:SwiftLint                             Save the buffer, lint it with SwiftLint and report the number of errors and
+                                       warnings. See Linting <features/linting.md>.
+
+
+                                                             *:SwiftLintFix*
+
+
+:SwiftLintFix                          Save the buffer, run `swiftlint lint --fix`, reload it and lint again.
+
+
+
+
+DEBUGGING                                      *swift.nvim-commands-debugging*
+
+See Debugging <features/debugging.md>.
+
+
+                                                               *:SwiftDebug*
+
+
+:SwiftDebug                            Start LLDB on the current target’s debug build. Asks for a path when the
+                                       executable is not found.
+
+
+                                                       *:SwiftBuildAndDebug*
+
+
+:SwiftBuildAndDebug                    Run `swift build -c debug`, then start LLDB.
+
+
+                                                  *:SwiftBuildAndDebugTests*
+
+
+:SwiftBuildAndDebugTests               Run `swift build --build-tests -c debug`, then start LLDB.
+
+
+                                                           *:SwiftDebugStop*
+
+
+:SwiftDebugStop                        Stop the LLDB session.
+
+
+                                                       *:SwiftDebugContinue*
+
+
+:SwiftDebugContinue                    Send `continue`.
+
+
+                                                       *:SwiftDebugStepOver*
+
+
+:SwiftDebugStepOver                    Send `next`.
+
+
+                                                       *:SwiftDebugStepInto*
+
+
+:SwiftDebugStepInto                    Send `step`.
+
+
+                                                        *:SwiftDebugStepOut*
+
+
+:SwiftDebugStepOut                     Send `finish`.
+
+
+                                                    *:SwiftBreakpointToggle*
+
+
+:SwiftBreakpointToggle                 Toggle a breakpoint on the cursor line.
+
+
+                                                     *:SwiftBreakpointClear*
+
+
+:SwiftBreakpointClear                  Remove every breakpoint.
+
+
+                                                      *:SwiftDebugVariables*
+
+
+:SwiftDebugVariables                   Send `frame variable`.
+
+
+                                                      *:SwiftDebugBacktrace*
+
+
+:SwiftDebugBacktrace                   Send `bt`.
+
+
+                                                        *:SwiftDebugCommand*
+
+
+:SwiftDebugCommand {command}           Send `{command}` (required) to LLDB, for example `run` or `p myVariable`.
+
+
+                                                             *:SwiftDebugUI*
+
+
+:SwiftDebugUI                          Toggle the debug output window.
+
+
+
+
+XCODE                                              *swift.nvim-commands-xcode*
+
+macOS only. See Xcode <features/xcode.md>.
+
+
+                                                          *:SwiftXcodeBuild*
+
+
+:SwiftXcodeBuild {scheme}              Run `xcodebuild -scheme {scheme} clean build`. `{scheme}` is optional:
+                                       without it the command uses `default_scheme`, the only scheme, or asks.
+                                       Completes scheme names.
+
+
+                                                        *:SwiftXcodeSchemes*
+
+
+:SwiftXcodeSchemes                     List the project’s schemes.
+
+
+                                                           *:SwiftXcodeOpen*
+
+
+:SwiftXcodeOpen                        Open the project or workspace in Xcode.
+
+
+                                                    *:SwiftTelescopeSchemes*
+
+
+:SwiftTelescopeSchemes                 Pick a scheme with Telescope and build it. Needs telescope.nvim.
+
+
+
+
+SNIPPETS                                        *swift.nvim-commands-snippets*
+
+
+                                                            *:SwiftSnippets*
+
+
+:SwiftSnippets                         List the bundled snippets by category. See Snippets <features/snippets.md>.
+
+
+
+
+ENVIRONMENT                                  *swift.nvim-commands-environment*
+
+
+                                                 *:SwiftValidateEnvironment*
+
+
+:SwiftValidateEnvironment              Check the Swift version against `.swift-version`, swiftly and the
+                                       formatters, and show the results.
+
+
+                                                         *:SwiftVersionInfo*
+
+
+:SwiftVersionInfo                      Print the installed Swift version and the `.swift-version` requirement.
+
+
+                                                                *:SwiftInfo*
+
+
+:SwiftInfo                             Print the active configuration.
+
+
+
+
+EXPERIMENTAL                                *swift.nvim-commands-experimental*
+
+
+                                                        *:SwiftPreviewPanel*
+
+
+:SwiftPreviewPanel                     Toggle a panel that lists `#Preview` blocks in the current file. The
+                                       previews it opens are placeholders; see
+                                       Configuration <configuration.md#preview_panel-experimental>.
+
+
+
+
+==============================================================================
+5. Keymaps                                                *swift.nvim-keymaps*
+
+swift.nvim sets no global keymaps. It maps keys in buffers where sourcekit-lsp
+attaches, and `q` closes its own build output and debug windows. Build, run,
+test and debug have commands only; map them yourself with the recipe below.
+
+
+LSP BUFFER KEYMAPS                     *swift.nvim-keymaps-lsp-buffer-keymaps*
+
+The default `on_attach` sets these normal-mode keymaps (buffer-local) and
+`omnifunc`:
+
+  Key          Action
+  ------------ ---------------------------------------------
+  gd           vim.lsp.buf.definition
+  gD           vim.lsp.buf.declaration
+  K            vim.lsp.buf.hover
+  gi           vim.lsp.buf.implementation
+  gr           vim.lsp.buf.references
+  <C-k>        vim.lsp.buf.signature_help
+  <leader>ca   vim.lsp.buf.code_action (normal and visual)
+  <leader>rn   vim.lsp.buf.rename
+  <leader>f    vim.lsp.buf.format({ async = true })
+  [d / ]d      Previous / next diagnostic
+  <leader>e    vim.diagnostic.open_float
+  <leader>q    vim.diagnostic.setloclist
+It also enables inlay hints when `lsp.inlay_hints` is `true` and creates a
+buffer-local `:SwiftToggleInlayHints`.
+
+Note that `<leader>f` formats through sourcekit-lsp, not through `:SwiftFormat`
+<features/formatting.md>.
+
+
+CHANGE OR REMOVE THE DEFAULTS *swift.nvim-keymaps-change-or-remove-the-defaults*
+
+Your `lsp.on_attach` runs after the defaults, so anything it maps wins. To free
+a key another plugin uses, delete the mapping there:
+
+>lua
+    require("swift").setup({
+      features = {
+        lsp = {
+          on_attach = function(client, bufnr)
+            -- keep <leader>q and <leader>f for your own global mappings
+            pcall(vim.keymap.del, "n", "<leader>q", { buffer = bufnr })
+            pcall(vim.keymap.del, "n", "<leader>f", { buffer = bufnr })
+
+            -- format with the configured formatter instead
+            vim.keymap.set("n", "<leader>f", "<cmd>SwiftFormat<cr>", { buffer = bufnr })
+          end,
+        },
+      },
+    })
+<
+
+The defaults cannot be switched off with an option. To skip them entirely,
+disable the plugin’s LSP (`features.lsp.enabled = false`) and configure
+sourcekit-lsp yourself.
+
+
+RECIPE KEYMAPS                             *swift.nvim-keymaps-recipe-keymaps*
+
+An example set for the commands. Adjust the prefix to avoid clashes with your
+configuration.
+
+>lua
+    local map = function(lhs, cmd, desc)
+      vim.keymap.set("n", lhs, "<cmd>" .. cmd .. "<cr>", { desc = desc })
+    end
+
+    map("<leader>bb", "SwiftBuild", "Swift: build")
+    map("<leader>bR", "SwiftBuild release", "Swift: build release")
+    map("<leader>br", "SwiftRun", "Swift: run")
+    map("<leader>bt", "SwiftTest", "Swift: test")
+    map("<leader>bc", "SwiftClean", "Swift: clean")
+    map("<leader>bq", "SwiftBuildClose", "Swift: close output")
+    map("<leader>ts", "SwiftSelectTarget", "Swift: select target")
+    map("<leader>tl", "SwiftTargets", "Swift: list targets")
+    map("<leader>sf", "SwiftFormat", "Swift: format")
+    map("<leader>sl", "SwiftLint", "Swift: lint")
+
+    map("<F5>", "SwiftDebugContinue", "Debug: continue")
+    map("<F9>", "SwiftBreakpointToggle", "Debug: toggle breakpoint")
+    map("<F10>", "SwiftDebugStepOver", "Debug: step over")
+    map("<F11>", "SwiftDebugStepInto", "Debug: step into")
+    map("<S-F11>", "SwiftDebugStepOut", "Debug: step out")
+<
+
+
+==============================================================================
+6. LSP                                                        *swift.nvim-lsp*
+
+swift.nvim configures sourcekit-lsp for Swift buffers during `setup()`. You do
+not need to configure the server yourself.
+
+
+HOW THE CLIENT IS SET UP             *swift.nvim-lsp-how-the-client-is-set-up*
+
+- **Neovim 0.11+**: the plugin defines `vim.lsp.config["sourcekit"]` and calls
+    `vim.lsp.enable("sourcekit")`. nvim-lspconfig is not used.
+- **Neovim 0.10**: it calls `require("lspconfig").sourcekit.setup()`, so
+    nvim-lspconfig must be installed.
+
+The client is named `sourcekit`. `sourcekit-lsp` is looked up in this order:
+`lsp.sourcekit_path`, `xcrun --find sourcekit-lsp` (macOS), `$PATH`,
+`/usr/bin`, `/usr/local/bin`, `/opt/homebrew/bin`. When none is found the
+plugin warns and skips the LSP.
+
+
+PROJECT ROOT                                     *swift.nvim-lsp-project-root*
+
+For each file the root is the nearest directory that contains `Package.swift`,
+a `*.xcodeproj` or a `*.xcworkspace`; then the root found by project detection;
+then the nearest `.git`. On Neovim 0.11+ a file outside any of these uses its
+own directory. Set `lsp.root_dir` to replace this logic.
+
+
+COMPLETION                                         *swift.nvim-lsp-completion*
+
+Capabilities come from `vim.lsp.protocol.make_client_capabilities()`, extended
+with `cmp_nvim_lsp.default_capabilities()` when nvim-cmp’s LSP source is
+installed. Pass `lsp.capabilities` to use your own, for example blink.cmp’s
+`require("blink.cmp").get_lsp_capabilities()`.
+
+
+INLAY HINTS                                       *swift.nvim-lsp-inlay-hints*
+
+On Neovim 0.10+ inlay hints are enabled on attach when `lsp.inlay_hints` is
+`true` and the server supports them. `:SwiftToggleInlayHints` toggles them per
+buffer.
+
+
+KEYMAPS                                               *swift.nvim-lsp-keymaps*
+
+The client’s `on_attach` maps `gd`, `K`, `<leader>ca` and others; see Keymaps
+<../keymaps.md> for the list and how to change it.
+
+
+CONFIGURE THE SERVER YOURSELF   *swift.nvim-lsp-configure-the-server-yourself*
+
+Set `lsp.auto_setup = false` to keep the plugin from starting the client, then
+build on its settings:
+
+>lua
+    local swift_lsp = require("swift.features.lsp")
+    vim.lsp.config("sourcekit", swift_lsp.get_lsp_config())
+    vim.lsp.enable("sourcekit")
+<
+
+`get_lsp_config()` returns `cmd`, `filetypes`, `root_dir`, `on_attach`,
+`capabilities` and `settings` as resolved from your options. All options are
+listed in Configuration <../configuration.md#lsp>.
+
+
+==============================================================================
+7. Build and run                                    *swift.nvim-build-and-run*
+
+The build runner wraps `swift build`, `swift run`, `swift test` and `swift
+package clean` for Swift packages; the target manager decides which target they
+act on. For Xcode projects see Xcode <xcode.md>.
+
+
+COMMANDS                                   *swift.nvim-build-and-run-commands*
+
+  -----------------------------------------------------------------------------------------
+  Command                                    Runs
+  ------------------------------------------ ----------------------------------------------
+  :SwiftBuild                                swift build -c debug [--target <selected>]
+
+  :SwiftBuild release                        swift build -c release [--target <selected>]
+
+  :SwiftRun {args}                           swift run [<executable>] {args}
+
+  :SwiftTest {args}                          swift test {args}
+
+  :SwiftClean                                swift package clean
+  -----------------------------------------------------------------------------------------
+Arguments are documented in Commands <../commands.md#build-and-run>.
+
+Every command:
+
+1. saves all buffers (`auto_save`);
+2. runs in the package root (the directory of `Package.swift`);
+3. streams stdout and stderr into the `Swift Build Output` split;
+4. ends with the exit code and elapsed time, and a notification.
+
+Press `q` in the output window or run `:SwiftBuildClose` to close it. Outside a
+Swift package the commands warn `Not in a Swift Package project`.
+
+
+TARGETS                                     *swift.nvim-build-and-run-targets*
+
+Targets come from `swift package dump-package`, which runs in the background.
+Until it answers, and when it fails, they are read from `Package.swift`
+directly. The list is cached for 60 seconds; `:SwiftTargets` refreshes it.
+
+  Target type   Source
+  ------------- ---------------------------------
+  executable    executableTarget / "executable"
+  test          testTarget / "test"
+  library       any other target
+Target management is for Swift packages. In Xcode projects, work with schemes
+instead (see Xcode <xcode.md>).
+
+
+SELECTION AND THE CURRENT TARGET ~
+
+`:SwiftSelectTarget` (or `:SwiftTelescopeTargets`) stores your choice in
+`vim.g.swift_current_target` and `vim.b.swift_current_target`. A selection that
+is not a target of the current project is ignored.
+
+  ------------------------------------------------------------------------
+  Situation            :SwiftBuild                 :SwiftRun
+  -------------------- --------------------------- -----------------------
+  A target is selected builds --target <selected>  runs it if it is an
+                                                   executable
+
+  Nothing selected     builds the whole package    runs the first
+                                                   executable target
+  ------------------------------------------------------------------------
+Without a selection the current target is the first executable target, or the
+first target when there is none.
+
+
+USING THE TARGET FROM LUA ~
+
+>lua
+    local tm = require("swift.features.target_manager")
+    tm.get_current_target()   -- name or nil
+    tm.get_selected_target()  -- explicit selection only, or nil
+    tm.get_targets()          -- { { name = "App", type = "executable" }, ... }
+<
+
+
+BUILD STATE                             *swift.nvim-build-and-run-build-state*
+
+The last command’s status, kind, exit code, duration and error and warning
+counts are exposed through `require("swift").status()` <statusline.md>. Errors
+are counted once per unique line in the output.
+
+Options: Configuration <../configuration.md#build_runner>.
+
+
+==============================================================================
+8. Formatting                                          *swift.nvim-formatting*
+
+`:SwiftFormat` formats the current buffer with swift-format
+<https://github.com/swiftlang/swift-format> or SwiftFormat
+<https://github.com/nicklockwood/SwiftFormat>.
+
+
+WHICH FORMATTER RUNS              *swift.nvim-formatting-which-formatter-runs*
+
+  formatter.tool   Formatter
+  ---------------- ----------------------------------------------
+  nil (default)    swift-format if found, otherwise swiftformat
+  "swift-format"   swift-format
+  "swiftformat"    swiftformat
+Executables are found through `swift_format_path` / `swiftformat_path`, then
+`$PATH`, `/usr/local/bin` and `/opt/homebrew/bin`.
+
+
+HOW EACH FORMATTER IS CALLED *swift.nvim-formatting-how-each-formatter-is-called*
+
+  --------------------------------------------------------------------------------
+              swift-format                        swiftformat
+  ----------- ----------------------------------- --------------------------------
+  Input       Buffer text on stdin; the buffer    Saves the buffer, formats the
+              need not be saved                   file, reloads it
+
+  Config file config_file, else .swift-format     config_file, else .swiftformat
+              found upwards                       found upwards
+
+  Selection   :SwiftFormatSelection formats the   Formats the whole buffer
+              selected lines (--offsets)
+
+  Timeout     5 seconds                           5 seconds
+  --------------------------------------------------------------------------------
+A failure is reported with the formatter’s error output; the buffer is left
+unchanged.
+
+
+FORMAT ON SAVE                          *swift.nvim-formatting-format-on-save*
+
+>lua
+    require("swift").setup({
+      features = { formatter = { format_on_save = true } },
+    })
+<
+
+This formats `*.swift` buffers on `BufWritePre`.
+
+The LSP keymap `<leader>f` formats through sourcekit-lsp instead; see Keymaps
+<../keymaps.md> to point it at `:SwiftFormat`.
+
+Options: Configuration <../configuration.md#formatter>.
+
+
+==============================================================================
+9. Linting                                                *swift.nvim-linting*
+
+swift.nvim runs SwiftLint <https://github.com/realm/SwiftLint> and shows its
+results as diagnostics (namespace `swiftlint`, source `swiftlint`), next to the
+LSP’s.
+
+
+WHEN IT LINTS                               *swift.nvim-linting-when-it-lints*
+
+  ------------------------------------------------------------------------
+  Trigger             Option            What is linted
+  ------------------- ----------------- ----------------------------------
+  BufReadPost,        lint_on_change    The unsaved buffer text, after
+  InsertLeave,                          debounce_ms without edits
+  TextChanged
+
+  BufWritePost        lint_on_save      The buffer, with a summary
+                                        notification
+
+  :SwiftLint                            The saved file, synchronously,
+                                        with a summary notification
+  ------------------------------------------------------------------------
+Automatic lints are asynchronous: they send the buffer text to `swiftlint lint
+--use-stdin`, so Neovim never waits for SwiftLint. A new lint cancels the one
+still running for the same buffer, and a result for text that changed in the
+meantime is discarded.
+
+
+CONFIGURATION FILE AND EXCLUSIONS *swift.nvim-linting-configuration-file-and-exclusions*
+
+SwiftLint’s config is `linter.config_file`, otherwise `.swiftlint.yml` or
+`.swiftlint.yaml` found upwards.
+
+Text sent on stdin has no path, so SwiftLint cannot apply the `excluded:` list
+of `.swiftlint.yml` to it. Before the first automatic lint of a file,
+swift.nvim asks SwiftLint once whether the file is excluded (`swiftlint lint
+--force-exclude <file>`). Excluded files get no SwiftLint diagnostics. The
+answer is remembered per file and forgotten when you save a `.swiftlint.yml` or
+`.swiftlint.yaml`. Files not yet written to disk cannot be checked and are
+linted.
+
+
+WHEN SWIFTLINT FAILS                 *swift.nvim-linting-when-swiftlint-fails*
+
+SwiftLint exits with 0 (no issues or warnings only) or 2 (errors). Any other
+result, such as a crash, an invalid configuration or a timeout (10 seconds),
+keeps the last diagnostics in place and warns once per buffer with the last
+line of SwiftLint’s error output. The warning is shown again only after a
+successful lint.
+
+
+AUTO-FIX                                         *swift.nvim-linting-auto-fix*
+
+`:SwiftLintFix` saves the buffer, runs `swiftlint lint --fix` on the file,
+reloads it and lints again to show what is left.
+
+With `auto_fix = true`, saving runs the same fix instead of a plain lint (this
+requires `lint_on_save = true`).
+
+Options: Configuration <../configuration.md#linter>.
+
+
+==============================================================================
+10. Debugging                                           *swift.nvim-debugging*
+
+swift.nvim drives LLDB directly in a terminal job: no nvim-dap is needed.
+Breakpoints are signs in the buffer, commands are sent to LLDB, and LLDB’s
+output is shown in a debug window. Building before debugging works for Swift
+packages.
+
+
+QUICK PATH                                   *swift.nvim-debugging-quick-path*
+
+1. `:SwiftSelectTarget` and pick the executable (or test) target.
+2. On the line to stop at, `:SwiftBreakpointToggle`. A `●` sign appears.
+3. `:SwiftBuildAndDebug` builds with `swift build -c debug` and starts LLDB
+with the breakpoints already set.
+4. `:SwiftDebugCommand run` launches the program.
+5. When it stops, a `➤` sign marks the line; step with `:SwiftDebugStepOver`,
+`:SwiftDebugStepInto`, `:SwiftDebugStepOut`, or `:SwiftDebugContinue`.
+6. Inspect with `:SwiftDebugVariables`, `:SwiftDebugBacktrace` or any LLDB
+command, for example `:SwiftDebugCommand p user.name`.
+7. `:SwiftDebugStop` ends the session.
+
+Every command is listed in Commands <../commands.md#debugging>; suggested F-key
+mappings are in Keymaps <../keymaps.md#recipe-keymaps>.
+
+
+WHICH EXECUTABLE IS DEBUGGED *swift.nvim-debugging-which-executable-is-debugged*
+
+`:SwiftDebug` uses the current target (see Build and run
+<build-and-run.md#selection-and-the-current-target>):
+
+  ------------------------------------------------------------------------------------
+  Current target                           Executable
+  ---------------------------------------- -------------------------------------------
+  Name ends in Test or Tests               .build/debug/<Package>PackageTests.xctest
+
+  Any other target                         .build/debug/<target>
+  ------------------------------------------------------------------------------------
+When that file does not exist, or the project is not a Swift package, you are
+asked for a path. Build first, or use `:SwiftBuildAndDebug` /
+`:SwiftBuildAndDebugTests` (`swift build --build-tests -c debug`), which start
+LLDB after a successful build.
+
+
+LLDB                                               *swift.nvim-debugging-lldb*
+
+LLDB is found through `debugger.lldb_path`, then `$PATH`, then Xcode’s `lldb`
+on macOS. LLDB starts in the package root.
+
+Breakpoints set before the session are sent to LLDB when it starts; toggling
+during a session updates LLDB too. `:SwiftBreakpointClear` removes them all.
+
+
+DEBUG WINDOW                               *swift.nvim-debugging-debug-window*
+
+`debugger.window.position` places the output window at the `"bottom"`, on the
+`"right"` or in a centered `"float"`; `window.size` is its height or width.
+`:SwiftDebugUI` toggles it and `q` closes it. Signs and their highlight groups
+are set with `debugger.signs` and `debugger.colors`; see Configuration
+<../configuration.md#debugger>.
+
+
+NVIM-DAP                                       *swift.nvim-debugging-nvim-dap*
+
+If nvim-dap is installed, `setup()` also registers, when they are not already
+defined:
+
+- an `lldb` adapter running `lldb-vscode` or `lldb-dap` from `$PATH`
+    (falling back to `/usr/bin/lldb-dap`);
+- a `Debug Swift Executable` configuration for Swift that launches
+    `.build/debug/<current target>` in SPM projects, or asks for a path.
+
+Your own `dap.adapters.lldb` and `dap.configurations.swift` take precedence.
+
+
+==============================================================================
+11. Xcode                                                   *swift.nvim-xcode*
+
+macOS only. In a project detected as `*.xcodeproj` or `*.xcworkspace` (see
+Getting started <../getting-started.md#open-a-project>), swift.nvim builds
+schemes with `xcodebuild` and opens the project in Xcode. Requires Xcode or its
+command line tools.
+
+
+BUILD A SCHEME                               *swift.nvim-xcode-build-a-scheme*
+
+>vim
+    :SwiftXcodeSchemes          " list the schemes (xcodebuild -list)
+    :SwiftXcodeBuild MyApp      " xcodebuild -project ... -scheme MyApp clean build
+    :SwiftXcodeBuild            " uses default_scheme, the only scheme, or asks
+<
+
+A workspace is built with `-workspace`, a project with `-project`. Output
+streams into a split, as with the build runner <build-and-run.md>, and a
+notification reports the result. `:SwiftTelescopeSchemes` picks a scheme with
+Telescope and builds it.
+
+Set a default scheme to skip the prompt:
+
+>lua
+    require("swift").setup({
+      features = { xcode = { default_scheme = "MyApp" } },
+    })
+<
+
+
+OPEN IN XCODE                                 *swift.nvim-xcode-open-in-xcode*
+
+`:SwiftXcodeOpen` opens the workspace or project with `open`.
+
+
+LIMITS                                               *swift.nvim-xcode-limits*
+
+- Builds always run `clean build`; there is no run, test or simulator
+    command for Xcode projects.
+- `:SwiftBuild`, `:SwiftRun`, `:SwiftTest` and target selection are for
+    Swift packages only.
+- The commands are also created on Linux, where `xcodebuild` and Xcode are
+    not available. Disable them with `features.xcode.enabled = false`.
+
+Options: Configuration <../configuration.md#xcode>.
+
+
+==============================================================================
+12. Snippets                                             *swift.nvim-snippets*
+
+swift.nvim ships 50 Swift snippets in `snippets/swift.json`
+<../../snippets/swift.json>, in the VSCode snippet format, and declares them in
+the plugin’s `package.json`. The plugin does not depend on a snippet engine:
+any engine that loads VSCode-format snippets from the runtimepath picks them
+up.
+
+
+LOAD THE SNIPPETS                      *swift.nvim-snippets-load-the-snippets*
+
+
+MINI.SNIPPETS ~
+
+`gen_loader.from_lang()` reads `snippets/swift.json` from every runtimepath
+entry, so no extra setup is needed:
+
+>lua
+    local snippets = require("mini.snippets")
+    snippets.setup({
+      snippets = { snippets.gen_loader.from_lang() },
+    })
+<
+
+
+LUASNIP ~
+
+The VSCode loader reads every `package.json` on the runtimepath:
+
+>lua
+    require("luasnip.loaders.from_vscode").lazy_load()
+<
+
+
+BLINK.CMP AND NVIM-CMP ~
+
+Both complete snippets through an engine: use blink.cmp’s `mini_snippets` or
+`luasnip` preset, or nvim-cmp with the source of the engine you chose above.
+
+
+USE THEM                                        *swift.nvim-snippets-use-them*
+
+Type a prefix and expand it with your engine’s key. For example `iflet`
+expands to:
+
+>swift
+    if let value = optional {
+        // cursor ends here
+    }
+<
+
+and `view` to:
+
+>swift
+    struct ViewName: View {
+        var body: some View {
+            Text("Hello, World!")
+        }
+    }
+<
+
+`:SwiftSnippets` prints the list below, grouped by category.
+
+
+READ THE SNIPPETS FROM LUA    *swift.nvim-snippets-read-the-snippets-from-lua*
+
+`require("swift.features.snippets").get_snippets()` returns every snippet as
+data (`name`, `prefix`, `body`, `description`), sorted by prefix. `body` keeps
+the LSP placeholders (`$1`, `${1:name}`, `$0`), so you can pass it to any
+engine or to `vim.snippet.expand()`.
+`require("swift.features.snippets").get_snippet_file()` returns the file’s
+absolute path.
+
+
+ADD A SNIPPET                              *swift.nvim-snippets-add-a-snippet*
+
+Add an entry to `snippets/swift.json`:
+
+>json
+    "My snippet": {
+      "prefix": "mysnip",
+      "body": ["let ${1:name} = ${2:value}", "$0"],
+      "description": "What it inserts"
+    }
+<
+
+
+AVAILABLE SNIPPETS                    *swift.nvim-snippets-available-snippets*
+
+
+STRUCTURES ~
+
+  Prefix      Description
+  ----------- ---------------------
+  actor       Create an actor
+  class       Create a class
+  enum        Create an enum
+  extension   Create an extension
+  protocol    Create a protocol
+  struct      Create a struct
+
+FUNCTIONS ~
+
+  Prefix   Description
+  -------- ------------------------
+  deinit   Create a deinitializer
+  func     Create a function
+  init     Create an initializer
+
+PROPERTIES ~
+
+  Prefix               Description
+  -------------------- --------------------------------------------
+  @Binding             SwiftUI Binding property wrapper
+  @Environment         SwiftUI Environment property wrapper
+  @EnvironmentObject   SwiftUI EnvironmentObject property wrapper
+  @ObservedObject      SwiftUI ObservedObject property wrapper
+  @Published           Combine Published property wrapper
+  @State               SwiftUI State property wrapper
+  @StateObject         SwiftUI StateObject property wrapper
+  computed             Create a computed property
+  didset               Create a property with didSet observer
+  lazy                 Create a lazy variable
+  let                  Create a constant
+  var                  Create a variable
+  willset              Create a property with willSet observer
+
+CONTROL FLOW ~
+
+  Prefix     Description
+  ---------- ---------------------------------
+  for        For-in loop
+  guard      Guard statement
+  guardlet   Optional binding with guard let
+  if         Create an if statement
+  iflet      Optional binding with if let
+  switch     Switch statement
+  while      While loop
+
+ERROR HANDLING ~
+
+  Prefix   Description
+  -------- --------------------
+  dotry    Do-try-catch block
+  throw    Throw an error
+  try      Try expression
+  try!     Force try
+  try?     Optional try
+
+ASYNC/AWAIT ~
+
+  Prefix   Description
+  -------- --------------------------
+  async    Create an async function
+  await    Await expression
+  task     Create a Task
+
+SWIFTUI ~
+
+  Prefix    Description
+  --------- --------------------------
+  preview   Create a SwiftUI Preview
+  view      Create a SwiftUI View
+
+TESTING ~
+
+  Prefix     Description
+  ---------- --------------------------
+  test       Create a test function
+  testcase   Create a test case class
+
+OTHER ~
+
+  Prefix      Description
+  ----------- ------------------------------
+  codable     Create a Codable struct
+  dump        Dump statement for debugging
+  equatable   Equatable conformance
+  fixme       FIXME comment
+  hashable    Hashable conformance
+  mark        MARK comment
+  print       Print statement
+  singleton   Singleton pattern
+  todo        TODO comment
+
+==============================================================================
+13. Statusline                                         *swift.nvim-statusline*
+
+`require("swift").status()` returns plain data, with no formatting or icons, so
+any statusline (lualine, mini.statusline, heirline, the native `'statusline'`)
+or keymap can use it. It returns `nil` outside a Swift project.
+
+
+DATA                                              *swift.nvim-statusline-data*
+
+>lua
+    {
+      project = { name = "Demo", type = "spm", root = "/path/to/Demo" },
+      target = { name = "App", type = "executable", selected = true, count = 3 },
+      build = {
+        status = "failed", kind = "build", target = "App", command = "swift build -c debug --target App",
+        exit_code = 1, errors = 2, warnings = 1, duration = 4.2,
+      },
+      diagnostics = { errors = 1, warnings = 0 },
+    }
+<
+
+  -----------------------------------------------------------------------
+  Field                             Values
+  --------------------------------- -------------------------------------
+  project.type                      spm, xcode_project or xcode_workspace
+
+  target                            nil when the project has no targets
+
+  target.type                       executable, library, test,
+                                    xcode_scheme, xcode_target or unknown
+
+  target.selected                   true when picked with
+                                    :SwiftSelectTarget; false for the
+                                    default target
+
+  target.count                      Number of targets in the project
+
+  build.status                      idle, running, success or failed
+
+  build.kind                        build, run, test or clean; nil before
+                                    the first command
+
+  build.target                      Target the command acted on; nil for
+                                    the whole package
+
+  build.errors, build.warnings      Unique errors and warnings in the
+                                    last command’s output (whole project)
+
+  build.duration                    Seconds; nil while running
+
+  diagnostics                       LSP errors and warnings in open Swift
+                                    buffers only
+  -----------------------------------------------------------------------
+
+WHEN TO REDRAW                          *swift.nvim-statusline-when-to-redraw*
+
+`User SwiftStatusChanged` fires when a target is selected, when the target list
+is refreshed, and when a build, run, test or clean starts or finishes. LSP
+counts change with `DiagnosticChanged`. Redraw on both:
+
+>lua
+    vim.api.nvim_create_autocmd("User", { pattern = "SwiftStatusChanged", command = "redrawstatus" })
+    vim.api.nvim_create_autocmd("DiagnosticChanged", { command = "redrawstatus" })
+<
+
+In Swift packages `status()` does not wait on `swift package dump-package`
+(targets refresh in the background), so it can be called on every redraw.
+
+
+EXAMPLES                                      *swift.nvim-statusline-examples*
+
+
+MINI.STATUSLINE ~
+
+>lua
+    local function swift_section()
+      local s = require("swift").status()
+      if not s or not s.target then
+        return ""
+      end
+      local errors = s.diagnostics.errors + s.build.errors
+      return errors > 0 and string.format("%s E%d", s.target.name, errors) or s.target.name
+    end
+
+    require("mini.statusline").setup({
+      content = {
+        active = function()
+          local mode, mode_hl = MiniStatusline.section_mode({ trunc_width = 120 })
+          return MiniStatusline.combine_groups({
+            { hl = mode_hl, strings = { mode } },
+            "%=",
+            { hl = "MiniStatuslineFileinfo", strings = { swift_section() } },
+          })
+        end,
+      },
+    })
+<
+
+
+LUALINE ~
+
+>lua
+    local function swift_lualine()
+      local s = require("swift").status()
+      if not s then
+        return ""
+      end
+      local parts = { s.project.name }
+      if s.target then
+        table.insert(parts, s.target.name)
+      end
+      if s.build.status == "running" then
+        table.insert(parts, s.build.kind .. "…")
+      elseif s.build.errors > 0 then
+        table.insert(parts, "E" .. s.build.errors)
+      end
+      return table.concat(parts, "  ")
+    end
+
+    require("lualine").setup({
+      sections = { lualine_x = { swift_lualine, "filetype" } },
+    })
+
+    -- lualine refreshes on a timer; refresh it when the status changes
+    vim.api.nvim_create_autocmd("User", {
+      pattern = "SwiftStatusChanged",
+      callback = function()
+        require("lualine").refresh()
+      end,
+    })
+<
+
+
+NATIVE STATUSLINE ~
+
+>lua
+    function _G.swift_statusline()
+      local s = require("swift").status()
+      if not s or not s.target then
+        return ""
+      end
+      return string.format("%s [%s] %d/%d", s.target.name, s.build.status, s.build.errors, s.diagnostics.errors)
+    end
+
+    vim.o.statusline = "%f %m%=%{v:lua.swift_statusline()} %l:%c"
+<
+
+More recipes, including a keymap that runs the target only when its build
+passes, are in `examples/statusline.lua`
+<https://github.com/devswiftzone/swift.nvim/blob/main/examples/statusline.lua>.
+
+
+==============================================================================
+14. Troubleshooting                               *swift.nvim-troubleshooting*
+
+Start with `:checkhealth swift`: it reports what is missing and where each tool
+was found (see Installation <installation.md#verify-the-installation>).
+
+
+WHERE TO LOOK                       *swift.nvim-troubleshooting-where-to-look*
+
+  -----------------------------------------------------------------------
+  What                             Where
+  -------------------------------- --------------------------------------
+  Notifications and errors         :messages
+
+  Active configuration             :SwiftInfo
+
+  Detected project                 :SwiftProjectInfo
+
+  Swift version and .swift-version :SwiftVersionInfo,
+                                   :SwiftValidateEnvironment
+
+  LSP client state                 :checkhealth vim.lsp (Neovim 0.11+)
+
+  Build output                     The Swift Build Output split
+  -----------------------------------------------------------------------
+The plugin writes no log file; everything goes through `vim.notify`.
+
+
+COMMON PROBLEMS                   *swift.nvim-troubleshooting-common-problems*
+
+
+SOURCEKIT-LSP NOT FOUND ~
+
+The plugin warns `sourcekit-lsp not found. Please install Swift toolchain.` and
+starts no LSP. Make sure `sourcekit-lsp` is on `$PATH` (it ships with the
+toolchain), or set `features.lsp.sourcekit_path`.
+
+
+NO LSP ON NEOVIM 0.10 ~
+
+On Neovim 0.10 the client is set up through nvim-lspconfig. Install it, or
+upgrade to Neovim 0.11+, where it is not needed.
+
+
+NOT IN A SWIFT PACKAGE PROJECT ~
+
+`:SwiftBuild`, `:SwiftRun`, `:SwiftTest` and `:SwiftClean` only work when the
+nearest project marker is `Package.swift`. Check `:SwiftProjectInfo`. A
+`*.xcodeproj` or `*.xcworkspace` in the same or a closer directory takes
+precedence; use the Xcode commands <features/xcode.md> there.
+
+
+LINK ERROR ON LINUX: LD -VERSION_DETAILS ~
+
+With Swift 6.4 on Linux, `swift build` with the default build system can fail
+at link time with:
+
+>text
+    Could not parse output of `/usr/sbin/ld -version_details` as JSON
+<
+
+The native build system works. Pass it as the build argument:
+
+>vim
+    :SwiftBuild --build-system native
+    :SwiftTest --build-system native
+<
+
+`:SwiftBuild` passes any argument other than `debug` or `release` to `swift
+build` unchanged (the build is then debug, SwiftPM’s default).
+`:SwiftBuildAndDebug` always uses the default build system.
+
+
+FORMATTER NOT FOUND ~
+
+`:SwiftFormat` reports `No Swift formatter found. Install swift-format or
+swiftformat.` Install one, or set `features.formatter.swift_format_path` or
+`swiftformat_path`. See Formatting <features/formatting.md>.
+
+
+SWIFTLINT FAILED ~
+
+`SwiftLint failed: <reason>` means SwiftLint crashed, timed out or rejected the
+configuration; the previous diagnostics stay. Run `swiftlint lint` in a
+terminal to see the full error, usually an invalid `.swiftlint.yml`.
+
+
+NO SWIFTLINT DIAGNOSTICS FOR A FILE ~
+
+The file is probably listed under `excluded:` in `.swiftlint.yml`, or
+`swiftlint` is not installed (automatic lints then do nothing; `:SwiftLint`
+warns). See Linting <features/linting.md#configuration-file-and-exclusions>.
+
+
+DEBUGGER ASKS FOR A PATH ~
+
+The current target’s debug build was not found in `.build/debug/`. Build it
+first or use `:SwiftBuildAndDebug`, and check `:SwiftCurrentTarget`. See
+Debugging <features/debugging.md#which-executable-is-debugged>.
+
+
+BREAKPOINTS ARE NOT HIT ~
+
+- Build in debug mode: `:SwiftBuild` (not `release`).
+- The program starts only after `:SwiftDebugCommand run`.
+- Send `:SwiftDebugCommand breakpoint list` to see what LLDB has.
+
+
+A KEY DOES SOMETHING UNEXPECTED IN SWIFT BUFFERS ~
+
+The LSP `on_attach` maps `<leader>f`, `<leader>q`, `<leader>e`, `gr` and others
+in Swift buffers. See Keymaps <keymaps.md#change-or-remove-the-defaults> to
+remove the ones that clash with yours.
+
+
+SWIFT VERSION MISMATCH ~
+
+`:checkhealth swift` reports `Version mismatch!` when the installed Swift does
+not match `.swift-version`. Install and select the required version, for
+example with `swiftly install <version>` and `swiftly use <version>`.
+
+
+FAQ                                           *swift.nvim-troubleshooting-faq*
+
+
+DO I NEED NVIM-DAP? ~
+
+No. The debugger talks to LLDB directly. When nvim-dap is installed, an adapter
+and a configuration are registered as a convenience; see Debugging
+<features/debugging.md#nvim-dap>.
+
+
+DOES IT WORK ON LINUX? ~
+
+Yes, everything except the Xcode <features/xcode.md> commands.
+
+
+HOW DO I RUN ONE TEST? ~
+
+>vim
+    :SwiftTest --filter MyTests.testLogin
+<
+
+
+HOW DO I TURN A FEATURE OFF? ~
+
+Set its `enabled` to `false`; see Configuration <configuration.md>.
+
+
+WHERE DID THE LUASNIP INTEGRATION GO? ~
+
+It was removed. Snippets ship as a VSCode-format file that any engine loads;
+see Snippets <features/snippets.md>.
+
+
+WHERE DID THE STATUSLINE HELPERS GO? ~
+
+The formatted helpers were removed in favor of the plain data of
+`require("swift").status()`; see Statusline <features/statusline.md>.
+
+Generated by panvimdoc <https://github.com/kdheepak/panvimdoc>
+
+vim:tw=78:ts=8:noet:ft=help:norl:
