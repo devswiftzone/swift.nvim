@@ -7,9 +7,13 @@ local M = {}
 
 M.EVENT = "SwiftStatusChanged"
 
--- Fire `User SwiftStatusChanged`.
+-- Fire `User SwiftStatusChanged`. A failing listener is reported, never
+-- allowed to abort the build/run/selection that fired the event.
 function M.changed()
-  vim.api.nvim_exec_autocmds("User", { pattern = M.EVENT, modeline = false })
+  local ok, err = pcall(vim.api.nvim_exec_autocmds, "User", { pattern = M.EVENT, modeline = false })
+  if not ok then
+    vim.notify("SwiftStatusChanged listener failed: " .. tostring(err), vim.log.levels.WARN, { title = "swift.nvim" })
+  end
 end
 
 local function require_feature(name)

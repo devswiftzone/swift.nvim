@@ -9,6 +9,9 @@ local build_winnr = nil
 
 -- Last command state, exposed through get_state() and require("swift").status().
 local state
+-- Bumped per command: an older command that exits later must not overwrite
+-- the newer command's state.
+local generation = 0
 
 function M.reset_state()
   state = {
@@ -314,6 +317,8 @@ function M.execute_command(cmd, cwd, on_success, on_error, meta)
   local start_time = vim.loop.hrtime()
   -- one buffer per stream so a split line never joins the other stream
   local stdout_lines, stderr_lines = {}, {}
+  generation = generation + 1
+  local my_generation = generation
 
   state = {
     status = "running",
@@ -327,7 +332,7 @@ function M.execute_command(cmd, cwd, on_success, on_error, meta)
   }
   require("swift.status").changed()
 
-  vim.fn.jobstart(cmd, {
+  local job_id = vim.fn.jobstart(cmd, {
     cwd = cwd,
     stdout_buffered = false,
     stderr_buffered = false,
@@ -347,13 +352,15 @@ function M.execute_command(cmd, cwd, on_success, on_error, meta)
       local elapsed = (vim.loop.hrtime() - start_time) / 1e9
       local elapsed_str = string.format("%.2f", elapsed)
 
-      local counts = M.count_diagnostics(vim.list_extend(stdout_lines, stderr_lines))
-      state.status = exit_code == 0 and "success" or "failed"
-      state.exit_code = exit_code
-      state.errors = counts.errors
-      state.warnings = counts.warnings
-      state.duration = elapsed
-      require("swift.status").changed()
+      if my_generation == generation then
+        local counts = M.count_diagnostics(vim.list_extend(stdout_lines, stderr_lines))
+        state.status = exit_code == 0 and "success" or "failed"
+        state.exit_code = exit_code
+        state.errors = counts.errors
+        state.warnings = counts.warnings
+        state.duration = elapsed
+        require("swift.status").changed()
+      end
 
       M.append_output({
         "",
@@ -387,6 +394,18 @@ function M.execute_command(cmd, cwd, on_success, on_error, meta)
       end
     end,
   })
+
+  -- 0: invalid arguments, -1: shell not executable; on_exit never fires
+  if job_id <= 0 then
+    state.status = "failed"
+    state.exit_code = -1
+    state.duration = (vim.loop.hrtime() - start_time) / 1e9
+    M.append_output({ "✗ Could not start: " .. cmd })
+    require("swift.status").changed()
+    if on_error then
+      on_error(-1)
+    end
+  end
 end
 
 -- Build Swift package

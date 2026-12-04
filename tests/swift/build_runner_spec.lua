@@ -62,6 +62,13 @@ describe("build_runner", function()
       assert.are.equal("swift build -c debug", runner.build_command())
     end)
 
+    it("ignores a selected target that is not in the current project", function()
+      vim.g.swift_current_target = "OtherProjectTarget"
+      assert.is_nil(tm.get_selected_target())
+      assert.are.equal("App", tm.get_current_target())
+      assert.are.equal("swift build -c debug", runner.build_command())
+    end)
+
     it("builds only the selected target", function()
       vim.g.swift_current_target = "Core"
       assert.are.equal("swift build -c release --target Core", runner.build_command("release"))
@@ -121,6 +128,56 @@ describe("build_runner", function()
       assert.are.equal(1, state.warnings)
       assert.is_number(state.duration)
       assert.are.same({ "running", "failed" }, events)
+    end)
+
+    it("marks the command failed when the job cannot start", function()
+      runner.reset_state()
+      local orig = vim.fn.jobstart
+      vim.fn.jobstart = function()
+        return -1
+      end
+      local failed_with
+      local ok, err = pcall(runner.execute_command, "nope", vim.fn.getcwd(), nil, function(code)
+        failed_with = code
+      end, { kind = "build" })
+      vim.fn.jobstart = orig
+
+      assert.is_true(ok, err)
+      local state = runner.get_state()
+      assert.are.equal("failed", state.status)
+      assert.are.equal(-1, state.exit_code)
+      assert.are.equal(-1, failed_with)
+    end)
+
+    it("keeps the newest command's state when an older one finishes later", function()
+      runner.execute_command("sleep 0.4; exit 1", vim.fn.getcwd(), nil, nil, { kind = "run", target = "App" })
+      runner.execute_command("true", vim.fn.getcwd(), nil, nil, { kind = "build" })
+      vim.wait(3000, function()
+        return false
+      end, 100) -- let both jobs exit (the run exits last)
+      local state = runner.get_state()
+      assert.are.equal("build", state.kind)
+      assert.are.equal("success", state.status)
+    end)
+
+    it("finishes the command when a SwiftStatusChanged listener errors", function()
+      local id = vim.api.nvim_create_autocmd("User", {
+        pattern = "SwiftStatusChanged",
+        callback = function()
+          error("listener boom")
+        end,
+      })
+      local orig_notify = vim.notify
+      vim.notify = function() end
+      local ok, err = pcall(runner.execute_command, "true", vim.fn.getcwd(), nil, nil, { kind = "build" })
+      vim.wait(5000, function()
+        return runner.get_state().status ~= "running"
+      end)
+      vim.api.nvim_del_autocmd(id)
+      vim.notify = orig_notify
+
+      assert.is_true(ok, err)
+      assert.are.equal("success", runner.get_state().status)
     end)
 
     it("tracks a successful command", function()

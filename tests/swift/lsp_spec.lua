@@ -65,6 +65,17 @@ describe("LSP root_dir", function()
     vim.fn.delete(root, "rf")
   end)
 
+  it("find_root works without vim.fs.root (Neovim < 0.10)", function()
+    local root, file = make_project(true)
+    local orig = vim.fs.root
+    vim.fs.root = nil
+    local ok, got = pcall(lsp.find_root, file)
+    vim.fs.root = orig
+    assert.is_true(ok, got)
+    assert.are.equal(root, got)
+    vim.fn.delete(root, "rf")
+  end)
+
   it("keeps a user-provided root_dir untouched", function()
     local custom = function() end
     lsp.setup({ auto_setup = false, root_dir = custom })

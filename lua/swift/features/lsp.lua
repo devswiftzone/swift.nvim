@@ -64,11 +64,37 @@ local function is_project_marker(name)
   return name == "Package.swift" or name:match("%.xcodeproj$") ~= nil or name:match("%.xcworkspace$") ~= nil
 end
 
+-- Nearest directory at or above `path` holding an entry for which
+-- `predicate(name)` is true. vim.fs.root needs Neovim 0.10; this works on 0.8.
+local function find_upward(path, predicate)
+  if not path or path == "" then
+    return nil
+  end
+  local dir = vim.fn.isdirectory(path) == 1 and path or vim.fs.dirname(path)
+  local dirs = { dir }
+  for parent in vim.fs.parents(dir) do
+    table.insert(dirs, parent)
+  end
+  for _, d in ipairs(dirs) do
+    local handle = vim.loop.fs_scandir(d)
+    while handle do
+      local name = vim.loop.fs_scandir_next(handle)
+      if not name then
+        break
+      end
+      if predicate(name) then
+        return d
+      end
+    end
+  end
+  return nil
+end
+
 -- Project root for a file path: nearest Package.swift / .xcodeproj /
 -- .xcworkspace, then the project detector's root, then the nearest .git.
 -- Returns nil when nothing matches.
 function M.find_root(path)
-  local root = vim.fs.root(path, is_project_marker)
+  local root = find_upward(path, is_project_marker)
   if root then
     return root
   end
@@ -81,7 +107,9 @@ function M.find_root(path)
     end
   end
 
-  return vim.fs.root(path, ".git")
+  return find_upward(path, function(name)
+    return name == ".git"
+  end)
 end
 
 -- root_dir in the shape the active LSP API expects. A user-provided

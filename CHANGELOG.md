@@ -47,6 +47,17 @@ versions with `vMAJOR.MINOR.PATCH` tags (0.0.x tags legacy, kept un-prefixed).
   `parse_dump_package(json)` and `parse_spm_manifest(path)` helpers.
 
 ### Fixed
+- Build runner: a command whose job cannot start (`jobstart` returns 0 or -1)
+  now ends as `failed` with exit code -1 instead of staying `running`, and
+  an older command that exits after a newer one no longer overwrites the
+  newer command's state.
+- A target selected in another project is ignored (`get_selected_target()`
+  validates it against the current project's targets), so `:SwiftBuild` no
+  longer passes a foreign `--target`.
+- LSP `find_root` no longer needs `vim.fs.root` (Neovim 0.10+); it walks up
+  with `vim.fs.parents`, available since 0.8.
+- An error in a `User SwiftStatusChanged` listener is reported as a warning
+  and never aborts the command that fired it.
 - LSP no longer crashes on Neovim 0.11+ with `path: expected string, got
   number`: the default `root_dir` now uses the `(bufnr, on_dir)` signature
   that `vim.lsp.config` calls, and resolves the root from the buffer's path
