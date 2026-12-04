@@ -4,6 +4,20 @@ All notable changes to swift.nvim are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 versions with `vMAJOR.MINOR.PATCH` tags (0.0.x tags legacy, kept un-prefixed).
 
+## [Unreleased]
+
+### Removed (breaking)
+- LuaSnip integration: `features.snippets` no longer loads snippets into
+  LuaSnip, the `lua/swift/snippets` module is gone, and the
+  `:SwiftSnippetsInfo` command and the `notify_on_load` / `warn_if_missing`
+  options were removed.
+
+### Changed
+- Snippets ship as `snippets/swift.json` (VSCode format) declared in
+  `package.json`. Any engine that loads that format from the runtimepath
+  (mini.snippets `gen_loader.from_lang()`, LuaSnip `from_vscode`) picks them
+  up. `require("swift.features.snippets").get_snippets()` returns them as data.
+
 ## [v0.1.0] — 2026-12-01
 
 ### Added

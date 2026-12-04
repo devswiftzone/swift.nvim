@@ -7,7 +7,7 @@ A comprehensive, modular Neovim plugin for Swift development with LSP, build too
 ## 📚 Documentation
 
 - **📘 [Complete Documentation](DOCUMENTATION.md)** - Deep reference: configuration, workflows, FAQ and more
-- **⚡ [Swift Snippets](SNIPPETS.md)** - 50+ built-in snippets for LuaSnip/nvim-cmp
+- **⚡ [Swift Snippets](SNIPPETS.md)** - 50 snippets in VSCode format, for any snippet engine
 - **📖 Vim Help** - `:h swift` (native vimhelp in [doc/swift.txt](doc/swift.txt))
 - **⚡ [Minimal Config](examples/MINIMAL_CONFIG.lua)** - Simple setup (30 lines)
 - **🔧 [Full Config](examples/FULL_CONFIG.lua)** - All options (450 lines)

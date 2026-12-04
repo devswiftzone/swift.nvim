@@ -1,0 +1,12 @@
+{
+  "name": "swift.nvim",
+  "description": "Swift snippets for swift.nvim (VSCode snippet format)",
+  "contributes": {
+    "snippets": [
+      {
+        "language": ["swift"],
+        "path": "./snippets/swift.json"
+      }
+    ]
+  }
+}

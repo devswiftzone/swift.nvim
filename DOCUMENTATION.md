@@ -92,8 +92,8 @@ This plugin follows these principles:
 - Configurable severity levels
 
 ### 📝 Snippets
-- 50+ built-in Swift snippets
-- Works with LuaSnip
+- 50 Swift snippets in `snippets/swift.json` (VSCode format)
+- Works with any engine that loads that format (mini.snippets, LuaSnip)
 - Categories: structures, functions, control flow, SwiftUI, testing
 
 ### 🍎 Xcode Integration (macOS)
@@ -123,7 +123,7 @@ This plugin follows these principles:
 |------|---------|---------|
 | **nvim-lspconfig** | LSP auto-configuration | Plugin manager |
 | **nvim-cmp** | Better completions | Plugin manager |
-| **LuaSnip** | Snippets engine | Plugin manager |
+| **mini.snippets / LuaSnip** | Snippet engine (any VSCode-format loader) | Plugin manager |
 | **swift-format** | Code formatting | `brew install swift-format` |
 | **swiftformat** | Alternative formatter | `brew install swiftformat` |
 | **SwiftLint** | Linting | `brew install swiftlint` |
@@ -346,7 +346,7 @@ return {
 
       -- Snippets Configuration
       snippets = {
-        enabled = true,  -- Requires LuaSnip
+        enabled = true,  -- :SwiftSnippets; snippets load through your engine
       },
 
       -- Xcode Integration (macOS only)
@@ -897,7 +897,7 @@ require('lualine').setup({
 
 #### Usage
 
-Requires LuaSnip installed. Snippets trigger automatically as you type.
+Load `snippets/swift.json` with your snippet engine (see [SNIPPETS.md](SNIPPETS.md)); swift.nvim does not depend on one.
 
 ```vim
 :SwiftSnippets  " List all available snippets

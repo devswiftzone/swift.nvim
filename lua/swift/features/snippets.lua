@@ -1,223 +1,128 @@
+-- Swift snippets.
+--
+-- Snippets live in `snippets/swift.json` (VSCode snippet format) and are
+-- declared in the plugin's `package.json`. Engines that load VSCode-format
+-- snippets from the runtimepath pick them up without plugin-specific code:
+-- mini.snippets (`gen_loader.from_lang()`) and LuaSnip
+-- (`require("luasnip.loaders.from_vscode").lazy_load()`).
+-- To add a snippet, add an entry to that file.
 local M = {}
 
-local config = require("swift.core.config")
-
--- Check if LuaSnip is available
-function M.is_luasnip_available()
-  local ok, _ = pcall(require, "luasnip")
-  return ok
+local function plugin_root()
+  local source = debug.getinfo(1, "S").source:sub(2)
+  -- <root>/lua/swift/features/snippets.lua
+  return vim.fn.fnamemodify(source, ":p:h:h:h:h")
 end
 
--- Check if nvim-cmp is available
-function M.is_cmp_available()
-  local ok, _ = pcall(require, "cmp")
-  return ok
+-- Absolute path of the bundled snippet file.
+function M.get_snippet_file()
+  return plugin_root() .. "/snippets/swift.json"
 end
 
--- Load Swift snippets into LuaSnip
-function M.load_snippets()
-  if not M.is_luasnip_available() then
-    vim.notify("LuaSnip not found. Snippets will not be available.", vim.log.levels.WARN, { title = "swift.nvim" })
-    return false
+local cache
+
+-- Returns every bundled snippet as plain data, sorted by prefix:
+-- { name = string, prefix = string, body = string, description = string }
+-- `body` joins multi-line bodies with "\n" and keeps LSP placeholders ($1, ${1:x}, $0).
+function M.get_snippets()
+  if cache then
+    return cache
   end
 
-  local luasnip = require("luasnip")
-  local snippet_collection = require("swift.snippets")
+  local fd = io.open(M.get_snippet_file(), "r")
+  if not fd then
+    return {}
+  end
+  local ok, data = pcall(vim.json.decode, fd:read("*a"))
+  fd:close()
+  if not ok or type(data) ~= "table" then
+    return {}
+  end
 
-  -- Convert our snippet format to LuaSnip format
-  local snippets = {}
-
-  for _, snip in ipairs(snippet_collection.snippets) do
-    -- Handle multi-line bodies
-    local body_text
-    if type(snip.body) == "table" then
-      body_text = table.concat(snip.body, "\n")
-    else
-      body_text = snip.body
-    end
-
-    table.insert(snippets, {
-      trigger = snip.trigger,
-      name = snip.name,
-      dscr = snip.dscr,
-      body = body_text,
+  local list = {}
+  for name, snip in pairs(data) do
+    local body = type(snip.body) == "table" and table.concat(snip.body, "\n") or snip.body
+    table.insert(list, {
+      name = name,
+      prefix = snip.prefix,
+      body = body,
+      description = snip.description or name,
     })
   end
+  table.sort(list, function(a, b)
+    return a.prefix < b.prefix
+  end)
 
-  -- Add snippets to LuaSnip using the snippet collection
-  local ls = require("luasnip")
-  local s = ls.snippet
-  local t = ls.text_node
-  local i = ls.insert_node
-  local parse = ls.parser.parse_snippet
-
-  local luasnip_snippets = {}
-
-  for _, snip in ipairs(snippets) do
-    -- Parse the body to convert $1, $2 placeholders to LuaSnip format
-    local parsed_snip = parse(snip.trigger, snip.body)
-    parsed_snip.name = snip.name
-    parsed_snip.dscr = snip.dscr
-
-    table.insert(luasnip_snippets, parsed_snip)
-  end
-
-  -- Add snippets to LuaSnip for Swift filetype
-  luasnip.add_snippets("swift", luasnip_snippets)
-
-  return true
+  cache = list
+  return list
 end
 
--- Get snippet info for display
-function M.get_snippet_info()
-  local snippet_collection = require("swift.snippets")
+local categories = {
+  { "Structures", { "^struct", "^class", "^enum", "^protocol", "^extension", "^actor" } },
+  { "Functions", { "^func", "^init", "^deinit" } },
+  { "Properties", { "^let", "^var", "^lazy", "^computed", "set$", "^@" } },
+  { "Control Flow", { "^if", "^guard", "^switch", "^for", "^while" } },
+  { "Error Handling", { "^try", "^dotry", "^throw" } },
+  { "Async/Await", { "^async", "^await", "^task" } },
+  { "SwiftUI", { "^view", "^preview" } },
+  { "Testing", { "^test" } },
+}
 
-  return {
-    total_snippets = #snippet_collection.snippets,
-    luasnip_available = M.is_luasnip_available(),
-    cmp_available = M.is_cmp_available(),
-  }
-end
-
--- List all available snippets
-function M.list_snippets()
-  local snippet_collection = require("swift.snippets")
-
-  print("Swift Snippets:")
-  print(
-    "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  )
-
-  -- Group by category
-  local categories = {
-    ["Structures"] = {},
-    ["Functions"] = {},
-    ["Properties"] = {},
-    ["Control Flow"] = {},
-    ["Error Handling"] = {},
-    ["Async/Await"] = {},
-    ["SwiftUI"] = {},
-    ["Testing"] = {},
-    ["Other"] = {},
-  }
-
-  for _, snip in ipairs(snippet_collection.snippets) do
-    local trigger = snip.trigger
-    local name = snip.name
-
-    -- Categorize
-    if
-      trigger:match("^struct")
-      or trigger:match("^class")
-      or trigger:match("^enum")
-      or trigger:match("^protocol")
-      or trigger:match("^extension")
-      or trigger:match("^actor")
-    then
-      table.insert(categories["Structures"], snip)
-    elseif trigger:match("^func") or trigger:match("^init") or trigger:match("^deinit") then
-      table.insert(categories["Functions"], snip)
-    elseif
-      trigger:match("^let")
-      or trigger:match("^var")
-      or trigger:match("^lazy")
-      or trigger:match("^computed")
-      or trigger:match("set$")
-      or trigger:match("^@")
-    then
-      table.insert(categories["Properties"], snip)
-    elseif
-      trigger:match("^if")
-      or trigger:match("^guard")
-      or trigger:match("^switch")
-      or trigger:match("^for")
-      or trigger:match("^while")
-    then
-      table.insert(categories["Control Flow"], snip)
-    elseif trigger:match("^try") or trigger:match("^dotry") or trigger:match("^throw") then
-      table.insert(categories["Error Handling"], snip)
-    elseif trigger:match("^async") or trigger:match("^await") or trigger:match("^task") then
-      table.insert(categories["Async/Await"], snip)
-    elseif trigger:match("^view") or trigger:match("^preview") or name:match("SwiftUI") then
-      table.insert(categories["SwiftUI"], snip)
-    elseif trigger:match("^test") then
-      table.insert(categories["Testing"], snip)
-    else
-      table.insert(categories["Other"], snip)
-    end
-  end
-
-  -- Print categorized
-  for category, snips in pairs(categories) do
-    if #snips > 0 then
-      print(string.format("\n%s:", category))
-      for _, snip in ipairs(snips) do
-        print(string.format("  %-20s - %s", snip.trigger, snip.dscr))
+local function category_of(snip)
+  for _, cat in ipairs(categories) do
+    for _, pattern in ipairs(cat[2]) do
+      if snip.prefix:match(pattern) then
+        return cat[1]
       end
     end
   end
-
-  print(
-    "\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  )
-  print(string.format("Total: %d snippets", #snippet_collection.snippets))
-
-  if not M.is_luasnip_available() then
-    print("\n⚠ LuaSnip is not installed. Install it to use snippets.")
-    print("  Add to your config: 'L3MON4D3/LuaSnip'")
+  if snip.name:match("SwiftUI") then
+    return "SwiftUI"
   end
-
-  if not M.is_cmp_available() then
-    print("\n⚠ nvim-cmp is not installed. Install it for better completion.")
-    print("  Add to your config: 'hrsh7th/nvim-cmp' and 'saadparwaiz1/cmp_luasnip'")
-  end
+  return "Other"
 end
 
--- Setup commands
+-- Print the bundled snippets grouped by category.
+function M.list_snippets()
+  local snippets = M.get_snippets()
+  local grouped = {}
+  for _, snip in ipairs(snippets) do
+    local cat = category_of(snip)
+    grouped[cat] = grouped[cat] or {}
+    table.insert(grouped[cat], snip)
+  end
+
+  local lines = { "Swift Snippets:" }
+  local order = vim.tbl_map(function(c)
+    return c[1]
+  end, categories)
+  table.insert(order, "Other")
+  for _, cat in ipairs(order) do
+    if grouped[cat] then
+      table.insert(lines, "")
+      table.insert(lines, cat .. ":")
+      for _, snip in ipairs(grouped[cat]) do
+        table.insert(lines, string.format("  %-20s - %s", snip.prefix, snip.description))
+      end
+    end
+  end
+  table.insert(lines, "")
+  table.insert(lines, string.format("Total: %d snippets (%s)", #snippets, M.get_snippet_file()))
+  print(table.concat(lines, "\n"))
+end
+
 function M.setup_commands()
   vim.api.nvim_create_user_command("SwiftSnippets", function()
     M.list_snippets()
   end, { desc = "List Swift snippets" })
-
-  vim.api.nvim_create_user_command("SwiftSnippetsInfo", function()
-    local info = M.get_snippet_info()
-    print("Swift Snippets Information:")
-    print(string.format("  Total snippets: %d", info.total_snippets))
-    print(string.format("  LuaSnip: %s", info.luasnip_available and "✓ Available" or "✗ Not found"))
-    print(string.format("  nvim-cmp: %s", info.cmp_available and "✓ Available" or "✗ Not found"))
-  end, { desc = "Show Swift snippets info" })
 end
 
--- Setup
 function M.setup(opts)
   opts = opts or {}
-
   if opts.enabled == false then
     return
   end
-
-  -- Setup commands
   M.setup_commands()
-
-  -- Load snippets if LuaSnip is available
-  if M.is_luasnip_available() then
-    local success = M.load_snippets()
-    if success and opts.notify_on_load then
-      vim.notify(
-        string.format("Loaded %d Swift snippets", #require("swift.snippets").snippets),
-        vim.log.levels.INFO,
-        { title = "swift.nvim" }
-      )
-    end
-  else
-    if opts.warn_if_missing then
-      vim.notify(
-        "LuaSnip not found. Snippets feature disabled.\nInstall: 'L3MON4D3/LuaSnip'",
-        vim.log.levels.WARN,
-        { title = "swift.nvim" }
-      )
-    end
-  end
 end
 
 return M

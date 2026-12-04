@@ -57,9 +57,7 @@ local defaults = {
       cache_timeout = 60, -- Cache targets for 60 seconds
     },
     snippets = {
-      enabled = true,
-      notify_on_load = false, -- Show notification when snippets are loaded
-      warn_if_missing = false, -- Warn if LuaSnip is not installed
+      enabled = true, -- :SwiftSnippets; engines load snippets/swift.json on their own
     },
     debugger = {
       enabled = true,

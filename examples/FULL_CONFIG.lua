@@ -13,7 +13,6 @@ return {
       -- Solo si ya tienes estos plugins instalados, sino swift.nvim funciona sin ellos
       -- "neovim/nvim-lspconfig",        -- Opcional: para LSP
       -- "hrsh7th/nvim-cmp",             -- Opcional: para completions
-      -- "L3MON4D3/LuaSnip",             -- Opcional: para snippets
     },
 
     opts = {
@@ -133,7 +132,7 @@ return {
         -- 📝 SNIPPETS (50+ snippets de Swift)
         -- ─────────────────────────────────────────────────────────────────────────
         snippets = {
-          enabled = true, -- Requiere LuaSnip instalado
+          enabled = true, -- Comando :SwiftSnippets; los snippets están en snippets/swift.json
         },
 
         -- ─────────────────────────────────────────────────────────────────────────
@@ -414,38 +413,16 @@ return {
     -- swift.nvim auto-configura sourcekit-lsp si este plugin está presente
   },
 
-  -- Autocompletion
+  -- Snippets: swift.nvim no depende de ningún motor. Cualquiera que lea el
+  -- formato VSCode desde el runtimepath carga snippets/swift.json.
   {
-    "hrsh7th/nvim-cmp",
-    dependencies = {
-      "hrsh7th/cmp-nvim-lsp",
-      "hrsh7th/cmp-buffer",
-      "hrsh7th/cmp-path",
-      "saadparwaiz1/cmp_luasnip", -- Para snippets
-    },
-    -- config = function()
-    --   local cmp = require("cmp")
-    --   cmp.setup({
-    --     snippet = {
-    --       expand = function(args)
-    --         require("luasnip").lsp_expand(args.body)
-    --       end,
-    --     },
-    --     sources = {
-    --       { name = "nvim_lsp" },
-    --       { name = "luasnip" },
-    --       { name = "buffer" },
-    --       { name = "path" },
-    --     },
-    --   })
-    -- end,
+    "echasnovski/mini.snippets",
+    config = function()
+      local snippets = require("mini.snippets")
+      snippets.setup({ snippets = { snippets.gen_loader.from_lang() } })
+    end,
   },
-
-  -- Snippet Engine (requerido para snippets de Swift)
-  {
-    "L3MON4D3/LuaSnip",
-    -- swift.nvim incluye 50+ snippets de Swift automáticamente
-  },
+  -- Con LuaSnip: require("luasnip.loaders.from_vscode").lazy_load()
 
   -- Statusline (opcional, para mostrar target actual)
   {

@@ -1,71 +1,48 @@
 # Swift Snippets
 
-swift.nvim includes 50+ built-in Swift snippets for common patterns and boilerplate code.
+swift.nvim ships 50 Swift snippets in [`snippets/swift.json`](snippets/swift.json),
+using the VSCode snippet format and declared in the plugin's `package.json`.
+swift.nvim does not depend on any snippet engine: use the one you prefer and
+point it at the runtimepath.
 
-## Requirements
+## Loading the snippets
 
-- **[LuaSnip](https://github.com/L3MON4D3/LuaSnip)** - Snippet engine (required)
-- **[nvim-cmp](https://github.com/hrsh7th/nvim-cmp)** - Completion plugin (optional but recommended)
-- **[cmp_luasnip](https://github.com/saadparwaiz1/cmp_luasnip)** - nvim-cmp source for LuaSnip (optional)
+### mini.snippets
 
-## Installation
-
-### With lazy.nvim
-
-```lua
-return {
-  {
-    "devswiftzone/swift.nvim",
-    ft = "swift",
-    dependencies = {
-      "L3MON4D3/LuaSnip",           -- Required for snippets
-      "hrsh7th/nvim-cmp",            -- Optional: for completion
-      "saadparwaiz1/cmp_luasnip",   -- Optional: nvim-cmp source
-    },
-    opts = {
-      features = {
-        snippets = {
-          enabled = true,
-        },
-      },
-    },
-  },
-}
-```
-
-### Configure nvim-cmp
-
-If you're using nvim-cmp, make sure to include LuaSnip as a source:
+`gen_loader.from_lang()` reads `snippets/swift.json` from every runtimepath
+entry, so the plugin's snippets load with no extra setup:
 
 ```lua
-require("cmp").setup({
-  snippet = {
-    expand = function(args)
-      require("luasnip").lsp_expand(args.body)
-    end,
-  },
-  sources = {
-    { name = "nvim_lsp" },
-    { name = "luasnip" },  -- Add this line
-    { name = "buffer" },
-    { name = "path" },
-  },
+local snippets = require("mini.snippets")
+snippets.setup({
+  snippets = { snippets.gen_loader.from_lang() },
 })
 ```
 
+### LuaSnip
+
+The VSCode loader reads every `package.json` on the runtimepath:
+
+```lua
+require("luasnip.loaders.from_vscode").lazy_load()
+```
+
+### blink.cmp / nvim-cmp
+
+Both complete snippets through an engine: use blink.cmp's `mini_snippets` or
+`luasnip` preset, or nvim-cmp with the source of the engine you chose above.
+
 ## Usage
 
-Type the trigger word and press `<Tab>` (or your configured completion key) to expand the snippet.
-
-### Example
+Type the prefix and expand it with your engine's key.
 
 ```swift
-// Type: struct<Tab>
+// Type: struct, expand
 struct MyStruct {
     // cursor here
 }
 
-// Type: func<Tab>
+// Type: func, expand
 func myFunction(params) -> ReturnType {
     // cursor here
 }
@@ -73,8 +50,14 @@ func myFunction(params) -> ReturnType {
 
 ## Commands
 
-- `:SwiftSnippets` - List all available snippets by category
-- `:SwiftSnippetsInfo` - Show snippets info (total count, LuaSnip status)
+- `:SwiftSnippets` - List the bundled snippets by category
+
+## Reading snippets from Lua
+
+`require("swift.features.snippets").get_snippets()` returns every bundled
+snippet as data (`name`, `prefix`, `body`, `description`), sorted by prefix.
+`body` keeps the LSP placeholders (`$1`, `${1:name}`, `$0`), so you can feed it
+to any engine or to `vim.snippet.expand()`.
 
 ## Available Snippets
 
@@ -244,119 +227,53 @@ do {
 
 ## Configuration
 
-### Enable/Disable Snippets
-
 ```lua
 require("swift").setup({
   features = {
     snippets = {
-      enabled = true,              -- Enable/disable snippets
-      notify_on_load = false,      -- Show notification when loaded
-      warn_if_missing = false,     -- Warn if LuaSnip not found
+      enabled = true, -- registers :SwiftSnippets
     },
   },
 })
 ```
 
-### Custom Keybindings for LuaSnip
+The snippet file loads through your engine whether this feature is enabled or
+not; `enabled` only controls the `:SwiftSnippets` command.
 
-```lua
--- Example: Use Tab and Shift-Tab to navigate snippets
-local luasnip = require("luasnip")
+## Adding Snippets
 
-vim.keymap.set({"i", "s"}, "<Tab>", function()
-  if luasnip.expand_or_jumpable() then
-    luasnip.expand_or_jump()
-  else
-    return "<Tab>"
-  end
-end, { expr = true })
+### To swift.nvim
 
-vim.keymap.set({"i", "s"}, "<S-Tab>", function()
-  if luasnip.jumpable(-1) then
-    luasnip.jump(-1)
-  end
-end)
+Add an entry to [`snippets/swift.json`](snippets/swift.json). The prefix must
+be unique; `body` is a string or a list of lines:
+
+```json
+"MainActor Task": {
+  "prefix": "mainactor",
+  "body": ["Task { @MainActor in", "\t$0", "}"],
+  "description": "Task isolated to the main actor"
+}
 ```
 
-## Adding Custom Snippets
+The test suite checks that every entry has a prefix, body and description and
+that prefixes are unique.
 
-You can add your own snippets by extending the snippets collection:
+### In your own config
 
-```lua
--- In your config
-local swift_snippets = require("swift.snippets")
-
--- Add custom snippets
-table.insert(swift_snippets.snippets, {
-  trigger = "custom",
-  name = "My Custom Snippet",
-  dscr = "Description of my snippet",
-  body = {
-    "// Custom code here",
-    "$0",
-  },
-})
-```
-
-Or create a separate snippet file and load it with LuaSnip:
-
-```lua
--- ~/.config/nvim/lua/snippets/swift.lua
-local ls = require("luasnip")
-local s = ls.snippet
-local t = ls.text_node
-local i = ls.insert_node
-
-ls.add_snippets("swift", {
-  s("mycustom", {
-    t("// My custom snippet"),
-    t({"", ""}),
-    i(1),
-  }),
-})
-```
+Create `~/.config/nvim/snippets/swift.json` with the same format. Engines that
+read the runtimepath (mini.snippets `from_lang()`, LuaSnip `from_vscode`)
+load it next to the bundled file.
 
 ## Troubleshooting
 
-### Snippets not working
-
-1. **Check if LuaSnip is installed:**
-   ```vim
-   :lua print(vim.inspect(require("luasnip")))
-   ```
-
-2. **Run health check:**
-   ```vim
-   :checkhealth swift
-   ```
-
-3. **List available snippets:**
-   ```vim
-   :SwiftSnippets
-   ```
-
-### Snippets not appearing in completion
-
-1. **Make sure cmp_luasnip is installed**
-2. **Check nvim-cmp configuration** includes `luasnip` source
-3. **Verify LuaSnip is configured as snippet engine:**
-   ```lua
-   cmp.setup({
-     snippet = {
-       expand = function(args)
-         require("luasnip").lsp_expand(args.body)
-       end,
-     },
-   })
-   ```
-
-### Can't navigate between placeholders
-
-Configure keybindings for LuaSnip navigation (see Configuration section above).
+1. **List the bundled snippets:** `:SwiftSnippets`
+2. **Run the health check:** `:checkhealth swift` reports how many snippets
+   were read and from which file.
+3. **Nothing expands:** check that your engine loads VSCode-format snippets
+   from the runtimepath (see [Loading the snippets](#loading-the-snippets)).
 
 ## Resources
 
-- [LuaSnip Documentation](https://github.com/L3MON4D3/LuaSnip)
-- [nvim-cmp Documentation](https://github.com/hrsh7th/nvim-cmp)
+- [mini.snippets](https://github.com/echasnovski/mini.nvim/blob/main/readmes/mini-snippets.md)
+- [LuaSnip VSCode loader](https://github.com/L3MON4D3/LuaSnip/blob/master/DOC.md#vs-code)
 - [Swift Language Guide](https://docs.swift.org/swift-book/)

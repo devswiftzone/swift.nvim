@@ -102,10 +102,10 @@ Targets (target_manager) ~
 Snippets (snippets) ~
 
 :SwiftSnippets                                       *:SwiftSnippets*
-    List all built-in Swift snippets (requires LuaSnip).
-
-:SwiftSnippetsInfo                                   *:SwiftSnippetsInfo*
-    Show snippet counts and whether LuaSnip / nvim-cmp are available.
+    List the bundled Swift snippets by category. The snippets live in
+    `snippets/swift.json` (VSCode format); load them with any engine that
+    reads that format from the runtimepath, e.g. mini.snippets
+    `gen_loader.from_lang()` or LuaSnip `from_vscode`.
 
 Debugger (debugger, requires nvim-dap + LLDB) ~
 
@@ -241,9 +241,7 @@ not created.
                 cache_timeout = 60,          -- seconds targets stay cached
             },
             snippets = {
-                enabled = true,
-                notify_on_load = false,      -- notify when snippets load
-                warn_if_missing = false,     -- warn when LuaSnip is absent
+                enabled = true,              -- :SwiftSnippets
             },
             debugger = {
                 enabled = true,
@@ -330,8 +328,8 @@ The check reports:
 - formatters: swift-format / swiftformat paths, config file, and a
   swift-format versus Swift version compatibility note;
 - SwiftLint availability and the resolved `.swiftlint.yml`;
-- target manager availability, snippet counts, LuaSnip and nvim-cmp
-  availability;
+- target manager availability, and how many snippets were read from
+  `snippets/swift.json`;
 - LLDB path, whether DAP debugging is configured, and whether a session is
   running.
 
