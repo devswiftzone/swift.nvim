@@ -1,0 +1,37 @@
+# engine-agnostic-snippets-status-api
+
+Drop LuaSnip, ship snippets in an engine-agnostic format, and replace the statusline helpers with a general status API; fix LSP root_dir on Neovim 0.11+.
+Branch: feat/engine-agnostic-snippets-status-api · Delivery: ask-on-risk, released as a major version tag · Runner: plenary busted (`nvim --headless -u tests/minimal_init.lua -c "PlenaryBustedDirectory tests/ { minimal_init = 'tests/minimal_init.lua' }"`)
+
+## Specs
+
+- S1: "primero quiero quitar luasnippet" — remove the LuaSnip dependency and integration code.
+- S2: "tenemos que tener alguna forma de registar algunos snippet que podamos incluir" — snippets shipped as `snippets/swift.json` (VSCode format) + `package.json` contributes, loadable by any engine (verified: mini.snippets from_lang; documented: LuaSnip from_vscode). Adding a snippet = adding a JSON entry. (Format proposed by assistant; user did not object.)
+- S3: "generalizar la api de status bar para que de los datos que necesito y asi que todo el mundo pueda hacer su configuracion como quiera" — one function returns plain data (no formatting, no icons, no lualine coupling).
+- S4: "el target que esta seleccionado para que cuando se le resgistre un bind se pueda hacer build y run o clear, el nombro del proyecto, tipo etc todos esos datos que sean utiles" — status data includes selected target, project name/type/root; build and run act on the selected target; clean available.
+- S5: "los errores la cantidad total" — status exposes error/warning counts from both LSP diagnostics (open buffers) and the last build output (whole project). (Two counts proposed by assistant after explaining LSP only covers open buffers.)
+- S6: "cuando subamos los cambios para a hacer realsea con un tag asi que no creo que haya problema." — breaking removal is approved: delete `statusline_simple`, `statusline_detailed`, `get_lualine_parts`, `get_statusline_info` and LuaSnip code without deprecation shims.
+- S7 (found during session): LSP `root_dir` uses the old lspconfig `(fname)` signature and crashes under `vim.lsp.config`, which calls `root_dir(bufnr, on_dir)`: "path: expected string, got number".
+
+## Tasks
+
+- [x] T1 (S1, S2) snippets → `snippets/swift.json` + `package.json`; rewrite `features/snippets.lua` without LuaSnip; health, docs, examples. Route: inline. Commit f4ed546.
+- [x] T2 (S7) root_dir with `(bufnr, on_dir)` for vim.lsp.config, `(fname)` for lspconfig fallback; test. Route: inline. Commit d07f53f.
+- [x] T3 (S4, S5) build runner: build/run use selected target, clean; track build state + error/warning counts; emit `User SwiftStatusChanged`. Route: inline. Commit 9ef3a9f.
+- [x] T4 (S3, S4, S5, S6) `require("swift").status()` data API; remove old statusline helpers; update examples/docs. Route: inline. Commit c813ce8.
+
+Route evidence: units share docs (README, DOCUMENTATION.md, doc/swift.txt), so writes stay inline and sequential.
+
+## Log
+
+- L1 (user, 2026-12-04, verbatim): "quiero actualizarlo con algunos cambios fuertes" / "primero quiero quitar luasnippet y generalizar la api de status bar para que de los datos que necesito y asi que todo el mundo pueda hacer su configuracion como quiera. entonces tenemos que tener alguna forma de registar algunos snippet que podamos incluir"
+- L2 (user, verbatim): "el target que esta seleccionado para que cuando se le resgistre un bind se pueda hacer build y run o clear, el nombro del proyecto, tipo etc todos esos datos que sean utiles, los errores la cantidad total"
+- L3 (user, verbatim): "si no tienes errores del lsp no creo que tengas errores en el build" → assistant noted vim.diagnostic only covers loaded buffers; proposed both counts.
+- L4 (user, verbatim): "cuando subamos los cambios para a hacer realsea con un tag asi que no creo que haya problema."
+- L5: baseline suite green on c45305e (2 spec files, 3 tests). Found build/run ignore the selected target.
+- L6: T1 done f4ed546. RED 4/4 fail → GREEN; suite green; stylua 2.6.0 clean; luacheck unavailable locally (CI covers). mini.snippets from_lang loads 50 from repo only. Count is 50, not 51 (51 included a comment line). Assess: medium, review_due false (under_budget); reviewed boundary stays c45305e. Engram mirror pending: server rejects project "swift.nvim" (unknown_project).
+- L7: CHANGELOG v0.1.0 claims target_manager/build_runner specs, but de3b690 only lives on origin/feature/improvements-v0.1 and origin/sweep/0.11-apis, not main. Report to user; out of scope.
+- L8: T2 d07f53f. RED reproduced "path: expected string, got number" (3/4 fail) → GREEN. E2E: real sourcekit attaches with root = Package.swift dir.
+- L9: T3 9ef3a9f. build uses --target only when explicitly selected (keeps whole-package default for :SwiftBuild); run uses `swift run <name>` for executable current target. Real-package E2E found two bugs fixed under RED/GREEN: job chunks split lines (collect_output), SwiftPM "error: Build failed" summary counted. Local `swift build` cannot compile on this machine: "error: Could not parse output of `/usr/sbin/ld -version_details` as JSON: GNU ld (Gentoo 2.47 p1)" — environment issue, compile-error counting covered by unit tests only.
+- L10: T4 c813ce8. swift.status module + require("swift").status(); set_current_target fires the event; old helpers removed; examples/statusline.lua replaces lualine-integration.lua; :h swift-status. Verified against a real SPM package (dump-package targets, count 2).
+- L11: Close. Suite 6 spec files green; stylua 2.6.0 clean; helptags OK; luacheck not run locally. Assess c45305e..c813ce8: medium, under_budget, no review due; boundary pending at c45305e. Not pushed; release tag is the user's decision. Engram mirror still pending (unknown_project).
