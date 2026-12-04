@@ -6,6 +6,8 @@ versions with `vMAJOR.MINOR.PATCH` tags (0.0.x tags legacy, kept un-prefixed).
 
 ## [Unreleased]
 
+## [v0.2.0] — 2026-12-04
+
 ### Removed (breaking)
 - Formatted statusline helpers in `target_manager`: `get_statusline_info()`,
   `get_lualine_parts()`, `statusline_simple()` and `statusline_detailed()`.
