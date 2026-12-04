@@ -212,7 +212,7 @@ not created.
                 on_attach = nil,             -- extra on_attach callback
                 capabilities = nil,          -- extra capabilities table
                 cmd = nil,                   -- custom server command
-                root_dir = nil,              -- custom root_dir function
+                root_dir = nil,              -- custom root_dir; 0.11+: fun(bufnr, on_dir)
                 filetypes = { "swift" },
                 settings = {},
             },

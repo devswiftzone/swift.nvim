@@ -18,6 +18,13 @@ versions with `vMAJOR.MINOR.PATCH` tags (0.0.x tags legacy, kept un-prefixed).
   (mini.snippets `gen_loader.from_lang()`, LuaSnip `from_vscode`) picks them
   up. `require("swift.features.snippets").get_snippets()` returns them as data.
 
+### Fixed
+- LSP no longer crashes on Neovim 0.11+ with `path: expected string, got
+  number`: the default `root_dir` now uses the `(bufnr, on_dir)` signature
+  that `vim.lsp.config` calls, and resolves the root from the buffer's path
+  (`Package.swift`, `.xcodeproj`, `.xcworkspace`, then `.git`). New
+  `require("swift.features.lsp").find_root(path)`.
+
 ## [v0.1.0] — 2026-12-01
 
 ### Added

@@ -60,29 +60,48 @@ function M.is_available()
   return M.find_sourcekit_lsp() ~= nil
 end
 
--- Get root directory for Swift project
+local function is_project_marker(name)
+  return name == "Package.swift" or name:match("%.xcodeproj$") ~= nil or name:match("%.xcworkspace$") ~= nil
+end
+
+-- Project root for a file path: nearest Package.swift / .xcodeproj /
+-- .xcworkspace, then the project detector's root, then the nearest .git.
+-- Returns nil when nothing matches.
+function M.find_root(path)
+  local root = vim.fs.root(path, is_project_marker)
+  if root then
+    return root
+  end
+
+  local detector_ok, detector = pcall(require, "swift.features.project_detector")
+  if detector_ok then
+    root = detector.get_project_root()
+    if root then
+      return root
+    end
+  end
+
+  return vim.fs.root(path, ".git")
+end
+
+-- root_dir in the shape the active LSP API expects. A user-provided
+-- `root_dir` is passed through untouched.
+--   Neovim 0.11+ (vim.lsp.config): root_dir(bufnr, on_dir)
+--   nvim-lspconfig fallback:        root_dir(fname) -> string|nil
 function M.get_root_dir()
   if config.root_dir then
     return config.root_dir
   end
 
-  -- Try to use project_detector
-  local detector_ok, detector = pcall(require, "swift.features.project_detector")
-  if detector_ok then
-    return function(fname)
-      local root = detector.get_project_root()
-      if root then
-        return root
-      end
-
-      -- Fallback to manual detection
-      return vim.fs.dirname(vim.fs.find({ "Package.swift", ".git" }, { upward = true, path = fname })[1])
+  if vim.fn.has("nvim-0.11") == 1 then
+    return function(bufnr, on_dir)
+      local fname = vim.api.nvim_buf_get_name(bufnr)
+      on_dir(M.find_root(fname) or vim.fs.dirname(fname))
     end
   end
 
-  -- Fallback root_dir function
   return function(fname)
-    return vim.fs.dirname(vim.fs.find({ "Package.swift", ".git" }, { upward = true, path = fname })[1])
+    return M.find_root(fname)
   end
 end
 
