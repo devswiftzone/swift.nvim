@@ -52,23 +52,11 @@ return {
         -- ─────────────────────────────────────────────────────────────────────────
         formatter = {
           enabled = true,
-          auto_format = false, -- true = formatear al guardar automáticamente
-          format_on_save = false, -- Alias de auto_format
-          tool = "swift-format", -- "swift-format" o "swiftformat"
-
-          -- Opciones de swift-format
-          swift_format = {
-            path = nil, -- nil = auto-detect
-            args = {}, -- Argumentos adicionales
-            config_file = nil, -- Path a .swift-format (nil = buscar en proyecto)
-          },
-
-          -- Opciones de swiftformat
-          swiftformat = {
-            path = nil, -- nil = auto-detect
-            args = {}, -- Argumentos adicionales
-            config_file = nil, -- Path a .swiftformat (nil = buscar en proyecto)
-          },
+          format_on_save = false, -- true = formatear al guardar
+          tool = nil, -- nil = auto-detect; "swift-format" o "swiftformat"
+          config_file = nil, -- .swift-format / .swiftformat (nil = buscar en proyecto)
+          swift_format_path = nil, -- nil = auto-detect
+          swiftformat_path = nil, -- nil = auto-detect
         },
 
         -- ─────────────────────────────────────────────────────────────────────────
@@ -76,10 +64,12 @@ return {
         -- ─────────────────────────────────────────────────────────────────────────
         linter = {
           enabled = true,
-          auto_lint = true, -- Lint automático al guardar
+          lint_on_save = true, -- Lint asíncrono después de :write
+          lint_on_change = true, -- Lint del buffer sin guardar (InsertLeave / TextChanged)
+          debounce_ms = 500, -- Espera tras la última edición antes de lintear
+          auto_fix = false, -- true = swiftlint --fix al guardar
           swiftlint_path = nil, -- nil = auto-detect
           config_file = nil, -- Path a .swiftlint.yml (nil = buscar en proyecto)
-          severity = "warning", -- "error" o "warning"
         },
 
         -- ─────────────────────────────────────────────────────────────────────────
@@ -87,10 +77,12 @@ return {
         -- ─────────────────────────────────────────────────────────────────────────
         build_runner = {
           enabled = true,
+          auto_save = true, -- Guardar buffers antes de compilar
           show_output = true, -- Mostrar ventana de output
           output_position = "botright", -- Posición de la ventana
           output_height = 15, -- Altura de la ventana
-          auto_close_on_success = false, -- Cerrar ventana si build exitoso
+          close_on_success = false, -- Cerrar ventana si build exitoso
+          focus_on_open = false, -- Mover el foco a la ventana de output
         },
 
         -- ─────────────────────────────────────────────────────────────────────────
@@ -98,8 +90,7 @@ return {
         -- ─────────────────────────────────────────────────────────────────────────
         target_manager = {
           enabled = true,
-          auto_select = true, -- Auto-seleccionar primer target ejecutable
-          show_type = true, -- Mostrar tipo de target (executable, library, test)
+          cache_timeout = 60, -- Segundos que se cachea la lista de targets
         },
 
         -- ─────────────────────────────────────────────────────────────────────────
@@ -299,11 +290,11 @@ return {
       -- 🎯 TARGET KEYBINDINGS
       -- ─────────────────────────────────────────────────────────────────────────
 
-      vim.keymap.set("n", "<leader>st", ":SwiftTarget<CR>", {
+      vim.keymap.set("n", "<leader>st", ":SwiftSelectTarget<CR>", {
         desc = "Swift: Select Target",
       })
 
-      vim.keymap.set("n", "<leader>sT", ":SwiftTargetList<CR>", {
+      vim.keymap.set("n", "<leader>sT", ":SwiftTargets<CR>", {
         desc = "Swift: List Targets",
       })
 

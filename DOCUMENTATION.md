@@ -286,22 +286,19 @@ return {
       -- Formatter Configuration
       formatter = {
         enabled = true,
-        auto_format = false,  -- Set to true for format on save
-        tool = "swift-format",  -- or "swiftformat"
-        swift_format = {
-          path = nil,  -- Auto-detect
-          args = {},
-          config_file = nil,  -- Auto-find .swift-format
-        },
+        format_on_save = false,  -- Set to true for format on save
+        tool = nil,  -- Auto-detect; or "swift-format" / "swiftformat"
+        config_file = nil,  -- Auto-find .swift-format / .swiftformat
       },
 
       -- Linter Configuration
       linter = {
         enabled = true,
-        auto_lint = true,  -- Lint on save
+        lint_on_save = true,  -- Async lint after :write
+        lint_on_change = true,  -- Lint the unsaved buffer while editing
+        debounce_ms = 500,  -- Wait after the last edit
         swiftlint_path = nil,  -- Auto-detect
         config_file = nil,  -- Auto-find .swiftlint.yml
-        severity = "warning",
       },
 
       -- Build Runner Configuration
@@ -310,14 +307,13 @@ return {
         show_output = true,
         output_position = "botright",
         output_height = 15,
-        auto_close_on_success = false,
+        close_on_success = false,
       },
 
       -- Target Manager Configuration
       target_manager = {
         enabled = true,
-        auto_select = true,  -- Auto-select first executable target
-        show_type = true,    -- Show target type
+        cache_timeout = 60,  -- Seconds to cache the target list
       },
 
       -- Debugger Configuration (No nvim-dap needed!)
@@ -423,8 +419,8 @@ return {
     -- TARGET KEYBINDINGS
     -- ============================================================================
 
-    vim.keymap.set("n", "<leader>st", ":SwiftTarget<CR>", { desc = "Swift: Select Target" })
-    vim.keymap.set("n", "<leader>sT", ":SwiftTargetList<CR>", { desc = "Swift: List Targets" })
+    vim.keymap.set("n", "<leader>st", ":SwiftSelectTarget<CR>", { desc = "Swift: Select Target" })
+    vim.keymap.set("n", "<leader>sT", ":SwiftTargets<CR>", { desc = "Swift: List Targets" })
 
     -- ============================================================================
     -- SNIPPETS KEYBINDINGS
@@ -521,20 +517,11 @@ features = {
 features = {
   formatter = {
     enabled = true,
-    auto_format = false,             -- true = format on save
-    tool = "swift-format",           -- "swift-format" or "swiftformat"
-
-    swift_format = {
-      path = nil,                    -- nil = auto-detect
-      args = {},                     -- Additional arguments
-      config_file = nil,             -- nil = auto-find .swift-format
-    },
-
-    swiftformat = {
-      path = nil,
-      args = {},
-      config_file = nil,             -- nil = auto-find .swiftformat
-    },
+    format_on_save = false,          -- true = format on save
+    tool = nil,                      -- nil = auto-detect; "swift-format" or "swiftformat"
+    config_file = nil,               -- nil = auto-find .swift-format / .swiftformat
+    swift_format_path = nil,         -- nil = auto-detect
+    swiftformat_path = nil,          -- nil = auto-detect
   },
 }
 ```
@@ -545,10 +532,12 @@ features = {
 features = {
   linter = {
     enabled = true,
-    auto_lint = true,                -- Lint on save
+    lint_on_save = true,             -- Async lint after :write (notifies a summary)
+    lint_on_change = true,           -- Lint the unsaved buffer on InsertLeave / TextChanged
+    debounce_ms = 500,               -- Wait after the last edit before linting
+    auto_fix = false,                -- swiftlint --fix on save
     swiftlint_path = nil,            -- nil = auto-detect
     config_file = nil,               -- nil = auto-find .swiftlint.yml
-    severity = "warning",            -- "error" or "warning"
   },
 }
 ```
@@ -591,7 +580,9 @@ features = {
     show_output = true,
     output_position = "botright",    -- Window position
     output_height = 15,              -- Window height
-    auto_close_on_success = false,   -- Auto-close on successful build
+    auto_save = true,                -- Save buffers before building
+    close_on_success = false,        -- Close the window on a successful build
+    focus_on_open = false,           -- Focus the output window when it opens
   },
 }
 ```
@@ -602,8 +593,7 @@ features = {
 features = {
   target_manager = {
     enabled = true,
-    auto_select = true,              -- Auto-select first executable
-    show_type = true,                -- Show target type
+    cache_timeout = 60,              -- Seconds to cache the target list
   },
 }
 ```
@@ -639,7 +629,7 @@ The debugger integrates directly with LLDB without requiring nvim-dap or any oth
 
 ```vim
 " 1. Select target (if multiple)
-:SwiftTarget
+:SwiftSelectTarget
 
 " 2. Set breakpoints
 :10        " Go to line 10
@@ -659,7 +649,7 @@ The debugger integrates directly with LLDB without requiring nvim-dap or any oth
 
 ```vim
 " 1. Select test target
-:SwiftTarget    " Select MyAppTests
+:SwiftSelectTarget    " Select MyAppTests
 
 " 2. Set breakpoints in test file
 <F9>           " Toggle breakpoint
@@ -786,7 +776,7 @@ build_runner = {
   show_output = true,           -- Show output window
   output_position = "botright", -- Position
   output_height = 15,           -- Height
-  auto_close_on_success = false,-- Auto-close on success
+  close_on_success = false,     -- Close on success
 }
 ```
 
@@ -835,10 +825,14 @@ SwiftLint integration with auto-fix support.
 
 ```lua
 linter = {
-  auto_lint = true,      -- Lint on save
-  severity = "warning",  -- Show warnings (or "error")
+  lint_on_save = true,    -- Async lint after :write
+  lint_on_change = true,  -- Lint the unsaved buffer while editing
+  debounce_ms = 500,      -- Wait after the last edit
 }
 ```
+
+SwiftLint honors `excluded:` in `.swiftlint.yml`. If swiftlint fails (bad
+config, crash), the last diagnostics stay and one warning is shown.
 
 ### 6. Target Manager
 
@@ -848,13 +842,13 @@ List and select executable and test targets.
 
 | Command | Description |
 |---------|-------------|
-| `:SwiftTarget` | Interactive target selector |
-| `:SwiftTargetList` | List all targets |
+| `:SwiftSelectTarget` | Interactive target selector |
+| `:SwiftTargets` | List all targets |
 
 #### Usage
 
 ```vim
-:SwiftTarget
+:SwiftSelectTarget
 " Opens selector:
 " > MyApp (executable)
 "   MyLibrary (library)
@@ -994,8 +988,8 @@ Validates Swift toolchain and tool versions.
 #### Targets
 
 ```vim
-:SwiftTarget             " Select target interactively
-:SwiftTargetList         " List all targets
+:SwiftSelectTarget             " Select target interactively
+:SwiftTargets         " List all targets
 ```
 
 #### Snippets
@@ -1136,7 +1130,7 @@ end
 
 ```vim
 " 1. Select target (if multiple)
-:SwiftTarget
+:SwiftSelectTarget
 
 " 2. Set breakpoints
 <F9>  " On important lines
@@ -1161,7 +1155,7 @@ end
 nvim Tests/MyAppTests.swift
 
 " 2. Select test target
-:SwiftTarget
+:SwiftSelectTarget
 " Choose: MyAppTests
 
 " 3. Set breakpoint in test
@@ -1225,7 +1219,7 @@ nvim Tests/MyAppTests.swift
 :SwiftBuild
 
 " Make sure you selected the right target
-:SwiftTarget
+:SwiftSelectTarget
 ```
 
 #### "LLDB not found"
@@ -1401,7 +1395,7 @@ debugger = {
 **Q: How do I debug tests?**
 A:
 ```vim
-:SwiftTarget              " Select test target (e.g., MyAppTests)
+:SwiftSelectTarget              " Select test target (e.g., MyAppTests)
 <F9>                      " Set breakpoints
 :SwiftBuildAndDebugTests  " Build and debug
 ```
@@ -1635,15 +1629,9 @@ For large projects:
 ```lua
 opts = {
   features = {
-    lsp = {
-      enabled = true,
-      -- Limit LSP to current buffer for large projects
-      flags = {
-        debounce_text_changes = 150,
-      },
-    },
     linter = {
-      auto_lint = false,  -- Manual lint only
+      lint_on_change = false,  -- Lint only on save
+      -- lint_on_save = false, -- Manual :SwiftLint only
     },
   },
 }

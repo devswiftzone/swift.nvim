@@ -127,8 +127,9 @@ vim.keymap.set("n", "<leader>sR", function()
   id = vim.api.nvim_create_autocmd("User", {
     pattern = "SwiftStatusChanged",
     callback = function()
-      local b = require("swift").status().build
-      if b.kind == "build" and b.status ~= "running" then
+      local st = require("swift").status() -- nil if the cwd changed meanwhile
+      local b = st and st.build
+      if b and b.kind == "build" and b.status ~= "running" then
         vim.api.nvim_del_autocmd(id)
         if b.status == "success" then
           vim.cmd("SwiftRun")

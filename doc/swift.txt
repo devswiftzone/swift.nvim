@@ -76,6 +76,12 @@ Linter (linter) ~
 :SwiftLint                                           *:SwiftLint*
     Lint the current Swift file with SwiftLint.
 
+    Linting also runs on its own: asynchronously after |:write|
+    (`lint_on_save`) and on the unsaved buffer after edits (`lint_on_change`,
+    debounced by `debounce_ms`). Files excluded by `.swiftlint.yml` are
+    skipped. If swiftlint fails, the last diagnostics stay and one warning is
+    shown.
+
 :SwiftLintFix                                        *:SwiftLintFix*
     Run SwiftLint auto-fix on the current buffer.
 
