@@ -7,10 +7,22 @@ versions with `vMAJOR.MINOR.PATCH` tags (0.0.x tags legacy, kept un-prefixed).
 ## [Unreleased]
 
 ### Removed (breaking)
+- Formatted statusline helpers in `target_manager`: `get_statusline_info()`,
+  `get_lualine_parts()`, `statusline_simple()` and `statusline_detailed()`.
+  Use `require("swift").status()` instead.
 - LuaSnip integration: `features.snippets` no longer loads snippets into
   LuaSnip, the `lua/swift/snippets` module is gone, and the
   `:SwiftSnippetsInfo` command and the `notify_on_load` / `warn_if_missing`
   options were removed.
+
+### Added
+- `require("swift").status()`: plain data for any statusline or keymap —
+  project (name, type, root), current target (name, type, selected, count),
+  last command state with whole-project error/warning counts, and LSP
+  diagnostic counts for open Swift buffers. `User SwiftStatusChanged` fires
+  when a target is selected or a command starts/finishes. See
+  `:h swift-status` and `examples/statusline.lua` (replaces
+  `examples/lualine-integration.lua`).
 
 ### Changed
 - Snippets ship as `snippets/swift.json` (VSCode format) declared in

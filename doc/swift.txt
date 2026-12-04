@@ -11,6 +11,7 @@ debugging, and a SwiftUI preview panel.
     |swift-commands|   User commands
     |swift-setup|      setup() options
     |swift-mappings|   Default LSP buffer mappings
+    |swift-status|     Status data for statuslines and keymaps
     |swift-health|     checkhealth notes
 
 Module name: `require("swift")`. Setup with |require("swift").setup()|.
@@ -307,6 +308,43 @@ default; wire them yourself, e.g.:
 >lua
     vim.keymap.set("n", "<leader>sb", function() vim.cmd("SwiftBuild") end)
 <
+
+==============================================================================
+STATUS									  *swift-status*
+
+`require("swift").status()` returns plain data, with no formatting or icons,
+so any statusline can show it. Returns nil outside a Swift project.
+
+>lua
+    {
+      project = { name, type, root },
+      target = { name, type, selected, count },     -- nil without targets
+      build = { status, kind, target, command, exit_code,
+                errors, warnings, duration },
+      diagnostics = { errors, warnings },
+    }
+<
+
+`project.type`     `spm`, `xcode_project` or `xcode_workspace`.
+`target.selected`  true when picked with |:SwiftSelectTarget|; false when the
+                   name is the default (first executable target).
+`build.status`     `idle`, `running`, `success` or `failed`, for the last
+                   `build`, `run`, `test` or `clean` (`build.kind`).
+`build.errors`     Unique errors/warnings in the last command's output; covers
+`build.warnings`   the whole project.
+`diagnostics`      LSP errors/warnings in open Swift buffers only.
+
+                                                    *SwiftStatusChanged*
+`User SwiftStatusChanged` fires when a target is selected and when a command
+starts or finishes. Redraw on it and on |DiagnosticChanged|:
+>lua
+    vim.api.nvim_create_autocmd("User", {
+      pattern = "SwiftStatusChanged",
+      command = "redrawstatus",
+    })
+<
+See `examples/statusline.lua` for lualine, mini.statusline and native
+'statusline' recipes.
 
 ==============================================================================
 HEALTH									  *swift-health*

@@ -127,7 +127,7 @@ This plugin follows these principles:
 | **swift-format** | Code formatting | `brew install swift-format` |
 | **swiftformat** | Alternative formatter | `brew install swiftformat` |
 | **SwiftLint** | Linting | `brew install swiftlint` |
-| **lualine.nvim** | Statusline integration | Plugin manager |
+| **Any statusline** | Show `require("swift").status()` data | Plugin manager |
 
 ### Installing Swift Toolchain
 
@@ -863,24 +863,31 @@ List and select executable and test targets.
 
 #### Statusline Integration
 
-Show current target in your statusline (lualine example):
+`require("swift").status()` returns plain data (or nil outside a Swift
+project); format it however you like:
 
 ```lua
-require('lualine').setup({
-  sections = {
-    lualine_x = {
-      function()
-        local ok, tm = pcall(require, "swift.features.target_manager")
-        if ok then
-          local target = tm.get_current_target()
-          return target and ("🎯 " .. target) or ""
-        end
-        return ""
-      end,
-    },
-  },
-})
+local function swift_status()
+  local s = require("swift").status()
+  if not s or not s.target then
+    return ""
+  end
+  local errors = s.build.errors + s.diagnostics.errors
+  return errors > 0 and string.format("%s E%d", s.target.name, errors) or s.target.name
+end
+
+-- lualine
+require("lualine").setup({ sections = { lualine_x = { swift_status } } })
+
+-- redraw when a target is selected or a build starts/ends
+vim.api.nvim_create_autocmd("User", { pattern = "SwiftStatusChanged", command = "redrawstatus" })
 ```
+
+Fields: `project` (name, type, root), `target` (name, type, selected, count),
+`build` (status, kind, target, exit_code, errors, warnings, duration; whole
+project, from the last command) and `diagnostics` (errors, warnings; LSP,
+open buffers only). See `:h swift-status` and
+[examples/statusline.lua](examples/statusline.lua).
 
 ### 7. Snippets
 

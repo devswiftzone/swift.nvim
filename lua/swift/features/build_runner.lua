@@ -29,11 +29,6 @@ function M.get_state()
   return vim.deepcopy(state)
 end
 
--- Fires `User SwiftStatusChanged` so statuslines can redraw.
-function M.notify_status_changed()
-  vim.api.nvim_exec_autocmds("User", { pattern = "SwiftStatusChanged", modeline = false })
-end
-
 -- Count unique compiler diagnostics in build output lines:
 -- "<file>:<line>:<col>: error: ..." and bare "error: ..." (linker, manifest).
 -- SwiftPM's closing "error: Build failed" summary is not a diagnostic.
@@ -330,7 +325,7 @@ function M.execute_command(cmd, cwd, on_success, on_error, meta)
     warnings = 0,
     duration = nil,
   }
-  M.notify_status_changed()
+  require("swift.status").changed()
 
   vim.fn.jobstart(cmd, {
     cwd = cwd,
@@ -358,7 +353,7 @@ function M.execute_command(cmd, cwd, on_success, on_error, meta)
       state.errors = counts.errors
       state.warnings = counts.warnings
       state.duration = elapsed
-      M.notify_status_changed()
+      require("swift.status").changed()
 
       M.append_output({
         "",

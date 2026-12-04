@@ -24,6 +24,11 @@ function M.setup(opts)
   M.setup_autocmds()
 end
 
+-- Plain status data for statuslines and keymaps; see lua/swift/status.lua.
+function M.status()
+  return require("swift.status").get()
+end
+
 function M.setup_commands()
   -- Create user commands
   vim.api.nvim_create_user_command("SwiftInfo", function()

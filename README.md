@@ -65,7 +65,7 @@ A comprehensive, modular Neovim plugin for Swift development with LSP, build too
 - **swiftformat** - Alternative Swift formatter
 - **SwiftLint** - Swift linter for code quality
 - **nvim-cmp** - For better code completions
-- **LuaLine** - For statusline integration
+- **Any statusline** - lualine, mini.statusline or native, via `require("swift").status()`
 
 ### Quick Setup
 
@@ -266,13 +266,15 @@ require("swift").setup({
 
 ---
 
-## 📊 LuaLine Integration & Commands Reference
+## 📊 Statusline & Commands Reference
 
-Show Swift targets in your statusline with a LuaLine component — the `target_manager`
-module exposes `statusline_simple()`, `statusline_detailed()` and `get_lualine_parts()`:
+`require("swift").status()` returns plain data — project, selected target,
+last build state with error/warning counts, and LSP diagnostic counts — so
+you can build any statusline (lualine, mini.statusline, native) your way.
+`User SwiftStatusChanged` fires when it changes.
 
-- **[LuaLine examples](./examples/lualine-integration.lua)** - 10+ ready-made variants
-- **[Target Manager](DOCUMENTATION.md#-target-manager)** - Statusline API reference
+- **[Statusline examples](./examples/statusline.lua)** - lualine, mini.statusline, native, keymaps
+- **[Status API](doc/swift.txt)** - `:h swift-status`
 - **[Commands Reference](DOCUMENTATION.md#-commands-reference)** - Every `:SwiftXxx` command
 - **[Keybindings](DOCUMENTATION.md#-keybindings)** - Default keybindings and recipes
 

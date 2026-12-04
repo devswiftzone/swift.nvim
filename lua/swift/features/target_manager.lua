@@ -329,6 +329,7 @@ function M.set_current_target(target_name)
   vim.g.swift_current_target = target_name
 
   vim.notify("Swift target set to: " .. target_name, vim.log.levels.INFO)
+  require("swift.status").changed()
 end
 
 -- Select target with vim.ui.select
@@ -371,112 +372,6 @@ function M.select_target(callback)
     end
   end)
 end
-
--- Get target info for statusline
-function M.get_statusline_info()
-  local detector = require("swift.features.project_detector")
-  local project_info = detector.get_project_info()
-
-  if project_info.type == "none" then
-    return nil
-  end
-
-  local current_target = M.get_current_target()
-  local targets = M.get_targets()
-
-  return {
-    project_type = project_info.type,
-    project_name = project_info.name,
-    current_target = current_target,
-    total_targets = #targets,
-  }
-end
-
--- Devuelve partes para lualine cuando es SPM
-function M.get_lualine_parts()
-  local info = M.get_statusline_info()
-  if not info then
-    return nil
-  end
-
-  -- icono para SPM (puedes cambiarlo)
-  local spm_icon = " " -- o "󰛥 "
-
-  if info.project_type == "spm" then
-    return {
-      icon = spm_icon,
-      target = info.current_target or "default",
-      project = info.project_name or "Swift",
-      count = info.total_targets or 0,
-      text = string.format(
-        "%s%s - %s - (%d)",
-        spm_icon,
-        info.current_target or "default",
-        info.project_name or "Swift",
-        info.total_targets or 0
-      ),
-    }
-  end
-
-  -- Fallback (Xcode, etc.)
-  local icon = (info.project_type == "xcode_project" or info.project_type == "xcode_workspace") and " " or " "
-  local txt = info.current_target
-      and string.format(
-        "%s%s - %s (%d)",
-        icon,
-        info.current_target,
-        info.project_name or "Swift",
-        info.total_targets or 0
-      )
-    or string.format("%s%s", icon, info.project_name or "Swift")
-  return {
-    icon = icon,
-    target = info.current_target or "",
-    project = info.project_name or "Swift",
-    count = info.total_targets or 0,
-    text = txt,
-  }
-end
-
--- Format for statusline (simple)
-function M.statusline_simple()
-  local info = M.get_statusline_info()
-
-  if not info then
-    return ""
-  end
-
-  if info.current_target then
-    return string.format("󰛥 %s", info.current_target)
-  end
-
-  return ""
-end
-
--- Format for statusline (detailed)
-function M.statusline_detailed()
-  local p = M.get_lualine_parts()
-  return p and p.text or ""
-end
-
--- function M.statusline_detailed()
---   local info = M.get_statusline_info()
-
---   if not info then
---     return ""
---   end
-
---   local icon = "󰛥 "
---   if info.project_type == "xcode_project" or info.project_type == "xcode_workspace" then
---     icon = " "
---   end
-
---   if info.current_target then
---     return string.format("%s%s - %s (%d)", icon, info.current_target, info.project_name, info.total_targets or 0)
---   end
-
---   return string.format("%s%s", icon, info.project_name or "Swift")
--- end
 
 -- Setup commands
 function M.setup_commands()
