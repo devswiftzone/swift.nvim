@@ -10,7 +10,35 @@ M._cache = {
   last_check = 0,
 }
 
--- Parse Package.swift to extract targets using swift package dump-package
+-- Targets from `swift package dump-package` JSON, or nil if it does not parse.
+function M.parse_dump_package(output)
+  local ok, package_data = pcall(vim.json.decode, output)
+  if not ok or type(package_data) ~= "table" or not package_data.targets then
+    return nil
+  end
+
+  local targets = {}
+  for _, target in ipairs(package_data.targets) do
+    local target_type = "library" -- default
+    if target.type == "executable" then
+      target_type = "executable"
+    elseif target.type == "test" then
+      target_type = "test"
+    end
+    table.insert(targets, {
+      name = target.name,
+      type = target_type,
+    })
+  end
+  return targets
+end
+
+local function dump_package_cmd()
+  return { "swift", "package", "dump-package" }
+end
+
+-- Parse Package.swift to extract targets using swift package dump-package,
+-- falling back to reading the manifest
 function M.parse_spm_targets()
   local detector = require("swift.features.project_detector")
   local project_info = detector.get_project_info()
@@ -19,47 +47,25 @@ function M.parse_spm_targets()
     return nil
   end
 
-  -- First, try using swift package dump-package (most reliable)
-  local sh_cmd = { "sh", "-c", string.format('cd "%s" && swift package dump-package 2>/dev/null', project_info.root) }
-  local obj = vim.system(sh_cmd, { text = true, timeout = 5000 }):wait()
-  local output = obj.stdout or ""
-
-  if obj.code == 0 and output ~= "" then
-    -- Parse JSON output
-    local ok, package_data = pcall(vim.json.decode, output)
-    if ok and package_data and package_data.targets then
-      local targets = {}
-
-      for _, target in ipairs(package_data.targets) do
-        local target_type = "library" -- default
-
-        -- Determine type from target.type field
-        if target.type then
-          if target.type == "executable" then
-            target_type = "executable"
-          elseif target.type == "test" then
-            target_type = "test"
-          elseif target.type == "regular" or target.type == "library" then
-            target_type = "library"
-          end
-        end
-
-        table.insert(targets, {
-          name = target.name,
-          type = target_type,
-        })
-      end
-
+  local ok, obj = pcall(function()
+    return vim.system(dump_package_cmd(), { cwd = project_info.root, text = true, timeout = 5000 }):wait()
+  end)
+  if ok and obj.code == 0 and obj.stdout and obj.stdout ~= "" then
+    local targets = M.parse_dump_package(obj.stdout)
+    if targets then
       return targets
     end
   end
 
-  -- Fallback: manual parsing of Package.swift
   if not project_info.manifest then
     return nil
   end
+  return M.parse_spm_manifest(project_info.manifest)
+end
 
-  local file = io.open(project_info.manifest, "r")
+-- Targets read straight from Package.swift (no toolchain needed)
+function M.parse_spm_manifest(manifest)
+  local file = io.open(manifest, "r")
   if not file then
     return nil
   end
@@ -195,6 +201,50 @@ function M.parse_xcode_targets()
 end
 
 -- Get all targets for current project
+local refreshing = false
+
+local function store_targets(project_info, targets)
+  M._cache.targets = targets
+  M._cache.project_root = project_info.root
+  M._cache.last_check = os.time()
+  require("swift.status").changed()
+end
+
+-- Refresh the SPM target cache without blocking; fires User SwiftStatusChanged
+-- when done. Concurrent calls share one refresh.
+function M.refresh_spm_async(project_info)
+  if refreshing then
+    return
+  end
+  refreshing = true
+
+  local function finish(output)
+    refreshing = false
+    local targets = output and M.parse_dump_package(output)
+    if not targets and project_info.manifest then
+      targets = M.parse_spm_manifest(project_info.manifest)
+    end
+    store_targets(project_info, targets or {})
+  end
+
+  local ok = pcall(
+    vim.system,
+    dump_package_cmd(),
+    { cwd = project_info.root, text = true, timeout = 5000 },
+    function(obj)
+      vim.schedule(function()
+        finish(obj.code == 0 and obj.stdout or nil)
+      end)
+    end
+  )
+  if not ok then
+    -- swift not installed: the manifest is still readable
+    vim.schedule(function()
+      finish(nil)
+    end)
+  end
+end
+
 function M.get_targets(force_refresh)
   force_refresh = force_refresh or false
 
@@ -207,13 +257,16 @@ function M.get_targets(force_refresh)
 
   -- Check cache
   local current_time = os.time()
-  if
-    not force_refresh
-    and M._cache.targets
-    and M._cache.project_root == project_info.root
-    and (current_time - M._cache.last_check) < 60
-  then
-    return M._cache.targets
+  if not force_refresh and M._cache.targets and M._cache.project_root == project_info.root then
+    if (current_time - M._cache.last_check) < 60 then
+      return M._cache.targets
+    end
+    -- Stale: answer now and refresh in the background, so statuslines that
+    -- call this on every redraw never wait on `swift package dump-package`.
+    if project_info.type == "spm" then
+      M.refresh_spm_async(project_info)
+      return M._cache.targets
+    end
   end
 
   local targets = {}

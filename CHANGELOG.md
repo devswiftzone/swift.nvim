@@ -39,6 +39,13 @@ versions with `vMAJOR.MINOR.PATCH` tags (0.0.x tags legacy, kept un-prefixed).
   `require("swift.features.build_runner").get_state()` and fires
   `User SwiftStatusChanged` when a command starts and ends.
 
+- `target_manager.get_targets()` no longer blocks once targets are cached:
+  when the 60 s cache expires in an SPM project it returns the previous list
+  and refreshes it in the background (`swift package dump-package` via
+  `vim.system`), firing `User SwiftStatusChanged` when done. Statuslines that
+  call `require("swift").status()` on every redraw no longer stall. New
+  `parse_dump_package(json)` and `parse_spm_manifest(path)` helpers.
+
 ### Fixed
 - LSP no longer crashes on Neovim 0.11+ with `path: expected string, got
   number`: the default `root_dir` now uses the `(bufnr, on_dir)` signature
