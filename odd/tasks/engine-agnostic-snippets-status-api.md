@@ -21,6 +21,7 @@ Branch: feat/engine-agnostic-snippets-status-api · Delivery: ask-on-risk, relea
 - [x] T4 (S3, S4, S5, S6) `require("swift").status()` data API; remove old statusline helpers; update examples/docs. Route: inline. Commit c813ce8.
 
 Route evidence: units share docs (README, DOCUMENTATION.md, doc/swift.txt), so writes stay inline and sequential.
+- [x] T5 (S3) status() must not block statusline redraws: stale-while-revalidate for SPM targets. Route: inline. Commit 18139f2. Risk: item 4 (async ordering).
 
 ## Log
 
@@ -35,3 +36,6 @@ Route evidence: units share docs (README, DOCUMENTATION.md, doc/swift.txt), so w
 - L9: T3 9ef3a9f. build uses --target only when explicitly selected (keeps whole-package default for :SwiftBuild); run uses `swift run <name>` for executable current target. Real-package E2E found two bugs fixed under RED/GREEN: job chunks split lines (collect_output), SwiftPM "error: Build failed" summary counted. Local `swift build` cannot compile on this machine: "error: Could not parse output of `/usr/sbin/ld -version_details` as JSON: GNU ld (Gentoo 2.47 p1)" — environment issue, compile-error counting covered by unit tests only.
 - L10: T4 c813ce8. swift.status module + require("swift").status(); set_current_target fires the event; old helpers removed; examples/statusline.lua replaces lualine-integration.lua; :h swift-status. Verified against a real SPM package (dump-package targets, count 2).
 - L11: Close. Suite 6 spec files green; stylua 2.6.0 clean; helptags OK; luacheck not run locally. Assess c45305e..c813ce8: medium, under_budget, no review due; boundary pending at c45305e. Not pushed; release tag is the user's decision. Engram mirror still pending (unknown_project).
+- L12 (user, verbatim): "ahora quiero probar un status line custom solo cuando swift detecta que es un proyecto en swift" → user chose a Swift section inside their existing mini.statusline (user config, not this repo). Found dump-package (200-600 ms) ran synchronously on statusline redraw every 60 s → T5.
+- L13: T5 18139f2, RED 2/2 → GREEN, also green with swift absent from PATH (manifest fallback). Native review c45305e..18139f2: consent granted, lenses resilience/readability/reliability, approved, acknowledged (lineage review-4f2440026abc0fb3, authority burned). Reviewed boundary advances to 18139f2.
+- L14: Advisory (non-blocking) findings to consider as follow-up: R3-state-stuck-running-on-jobstart-failure, R3-find-root-requires-vim-fs-root (vim.fs.root needs 0.10; plugin claims 0.8), R3/R4-overlapping-commands-clobber-state, R4-listener-error-aborts-command, R3-stale-global-selection-breaks-build, R2-find-root-cwd-fallback, R2-cache-timeout-literal (config cache_timeout ignored), R2-run-target-duplicated, R2-state-shape-duplicated, R2-orphaned-get-targets-comment, R3-snippet-cache-shared-mutable.
