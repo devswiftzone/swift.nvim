@@ -12,6 +12,11 @@ Branch: feat/engine-agnostic-snippets-status-api · Delivery: ask-on-risk, relea
 - S5: "los errores la cantidad total" — status exposes error/warning counts from both LSP diagnostics (open buffers) and the last build output (whole project). (Two counts proposed by assistant after explaining LSP only covers open buffers.)
 - S6: "cuando subamos los cambios para a hacer realsea con un tag asi que no creo que haya problema." — breaking removal is approved: delete `statusline_simple`, `statusline_detailed`, `get_lualine_parts`, `get_statusline_info` and LuaSnip code without deprecation shims.
 - S7 (found during session): LSP `root_dir` uses the old lspconfig `(fname)` signature and crashes under `vim.lsp.config`, which calls `root_dir(bufnr, on_dir)`: "path: expected string, got number".
+- S8: "Si jobstart falla al arrancar, el estado queda en running para siempre."
+- S9: "find_root usa vim.fs.root, que existe recién en Neovim 0.10, pero el plugin dice soportar 0.8."
+- S10: "Dos comandos al mismo tiempo (por ejemplo un build mientras corre un run) se pisan el estado."
+- S11: "Si algún autocmd de SwiftStatusChanged tira un error, aborta el comando que lo disparó."
+- S12: "Un target elegido en otro proyecto puede romper el build del proyecto actual."
 
 ## Tasks
 
@@ -22,6 +27,7 @@ Branch: feat/engine-agnostic-snippets-status-api · Delivery: ask-on-risk, relea
 
 Route evidence: units share docs (README, DOCUMENTATION.md, doc/swift.txt), so writes stay inline and sequential.
 - [x] T5 (S3) status() must not block statusline redraws: stale-while-revalidate for SPM targets. Route: inline. Commit 18139f2. Risk: item 4 (async ordering).
+- [x] T6 (S8-S12) review follow-ups: jobstart failure, 0.8-safe find_root, command generations, pcall'd event, per-project target validation. Route: inline. Commit 3d7c88c. Risk: item 4 (command generations).
 
 ## Log
 
@@ -39,3 +45,5 @@ Route evidence: units share docs (README, DOCUMENTATION.md, doc/swift.txt), so w
 - L12 (user, verbatim): "ahora quiero probar un status line custom solo cuando swift detecta que es un proyecto en swift" → user chose a Swift section inside their existing mini.statusline (user config, not this repo). Found dump-package (200-600 ms) ran synchronously on statusline redraw every 60 s → T5.
 - L13: T5 18139f2, RED 2/2 → GREEN, also green with swift absent from PATH (manifest fallback). Native review c45305e..18139f2: consent granted, lenses resilience/readability/reliability, approved, acknowledged (lineage review-4f2440026abc0fb3, authority burned). Reviewed boundary advances to 18139f2.
 - L14: Advisory (non-blocking) findings to consider as follow-up: R3-state-stuck-running-on-jobstart-failure, R3-find-root-requires-vim-fs-root (vim.fs.root needs 0.10; plugin claims 0.8), R3/R4-overlapping-commands-clobber-state, R4-listener-error-aborts-command, R3-stale-global-selection-breaks-build, R2-find-root-cwd-fallback, R2-cache-timeout-literal (config cache_timeout ignored), R2-run-target-duplicated, R2-state-shape-duplicated, R2-orphaned-get-targets-comment, R3-snippet-cache-shared-mutable.
+- L15 (user, verbatim): "vamos a arreglar todo eso" (the five follow-ups S8-S12).
+- L16: T6 3d7c88c. RED: 4 failing (S8, S9, S10, S12) → GREEN; suite 7 spec files green; stylua clean. S11 not reproducible on Neovim 0.12.6: nvim_exec_autocmds reports a listener error without propagating it (pcall ok=true); pcall added defensively for older versions, no RED.
