@@ -1,0 +1,398 @@
+{
+  "Struct": {
+    "prefix": "struct",
+    "body": [
+      "struct ${1:Name} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create a struct"
+  },
+  "Class": {
+    "prefix": "class",
+    "body": [
+      "class ${1:Name} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create a class"
+  },
+  "Enum": {
+    "prefix": "enum",
+    "body": [
+      "enum ${1:Name} {",
+      "\tcase ${2:case1}",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create an enum"
+  },
+  "Protocol": {
+    "prefix": "protocol",
+    "body": [
+      "protocol ${1:Name} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create a protocol"
+  },
+  "Extension": {
+    "prefix": "extension",
+    "body": [
+      "extension ${1:Type} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create an extension"
+  },
+  "Function": {
+    "prefix": "func",
+    "body": [
+      "func ${1:name}(${2:params}) ${3:-> ${4:ReturnType} }{",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create a function"
+  },
+  "Initializer": {
+    "prefix": "init",
+    "body": [
+      "init(${1:params}) {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create an initializer"
+  },
+  "Deinitializer": {
+    "prefix": "deinit",
+    "body": [
+      "deinit {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create a deinitializer"
+  },
+  "Let constant": {
+    "prefix": "let",
+    "body": "let ${1:name}: ${2:Type} = ${3:value}",
+    "description": "Create a constant"
+  },
+  "Var variable": {
+    "prefix": "var",
+    "body": "var ${1:name}: ${2:Type} = ${3:value}",
+    "description": "Create a variable"
+  },
+  "Lazy variable": {
+    "prefix": "lazy",
+    "body": "lazy var ${1:name}: ${2:Type} = ${3:value}",
+    "description": "Create a lazy variable"
+  },
+  "Computed property": {
+    "prefix": "computed",
+    "body": [
+      "var ${1:name}: ${2:Type} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create a computed property"
+  },
+  "Property with didSet": {
+    "prefix": "didset",
+    "body": [
+      "var ${1:name}: ${2:Type} = ${3:value} {",
+      "\tdidSet {",
+      "\t\t$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Create a property with didSet observer"
+  },
+  "Property with willSet": {
+    "prefix": "willset",
+    "body": [
+      "var ${1:name}: ${2:Type} = ${3:value} {",
+      "\twillSet {",
+      "\t\t$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Create a property with willSet observer"
+  },
+  "If statement": {
+    "prefix": "if",
+    "body": [
+      "if ${1:condition} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create an if statement"
+  },
+  "If let": {
+    "prefix": "iflet",
+    "body": [
+      "if let ${1:value} = ${2:optional} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Optional binding with if let"
+  },
+  "Guard": {
+    "prefix": "guard",
+    "body": [
+      "guard ${1:condition} else {",
+      "\t${2:return}",
+      "}",
+      "$0"
+    ],
+    "description": "Guard statement"
+  },
+  "Guard let": {
+    "prefix": "guardlet",
+    "body": [
+      "guard let ${1:value} = ${2:optional} else {",
+      "\t${3:return}",
+      "}",
+      "$0"
+    ],
+    "description": "Optional binding with guard let"
+  },
+  "Switch": {
+    "prefix": "switch",
+    "body": [
+      "switch ${1:value} {",
+      "case ${2:pattern}:",
+      "\t$0",
+      "default:",
+      "\tbreak",
+      "}"
+    ],
+    "description": "Switch statement"
+  },
+  "For loop": {
+    "prefix": "for",
+    "body": [
+      "for ${1:item} in ${2:collection} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "For-in loop"
+  },
+  "While loop": {
+    "prefix": "while",
+    "body": [
+      "while ${1:condition} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "While loop"
+  },
+  "Try": {
+    "prefix": "try",
+    "body": "try ${1:expression}",
+    "description": "Try expression"
+  },
+  "Try optional": {
+    "prefix": "try?",
+    "body": "try? ${1:expression}",
+    "description": "Optional try"
+  },
+  "Force try": {
+    "prefix": "try!",
+    "body": "try! ${1:expression}",
+    "description": "Force try"
+  },
+  "Do-try-catch": {
+    "prefix": "dotry",
+    "body": [
+      "do {",
+      "\ttry ${1:expression}",
+      "} catch ${2:pattern} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Do-try-catch block"
+  },
+  "Throw": {
+    "prefix": "throw",
+    "body": "throw ${1:error}",
+    "description": "Throw an error"
+  },
+  "Async function": {
+    "prefix": "async",
+    "body": [
+      "func ${1:name}(${2:params}) async ${3:-> ${4:ReturnType} }{",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create an async function"
+  },
+  "Await": {
+    "prefix": "await",
+    "body": "await ${1:expression}",
+    "description": "Await expression"
+  },
+  "Task": {
+    "prefix": "task",
+    "body": [
+      "Task {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create a Task"
+  },
+  "Actor": {
+    "prefix": "actor",
+    "body": [
+      "actor ${1:Name} {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create an actor"
+  },
+  "@State": {
+    "prefix": "@State",
+    "body": "@State private var ${1:name}: ${2:Type} = ${3:value}",
+    "description": "SwiftUI State property wrapper"
+  },
+  "@Binding": {
+    "prefix": "@Binding",
+    "body": "@Binding var ${1:name}: ${2:Type}",
+    "description": "SwiftUI Binding property wrapper"
+  },
+  "@ObservedObject": {
+    "prefix": "@ObservedObject",
+    "body": "@ObservedObject var ${1:name}: ${2:Type}",
+    "description": "SwiftUI ObservedObject property wrapper"
+  },
+  "@StateObject": {
+    "prefix": "@StateObject",
+    "body": "@StateObject private var ${1:name} = ${2:Type}()",
+    "description": "SwiftUI StateObject property wrapper"
+  },
+  "@EnvironmentObject": {
+    "prefix": "@EnvironmentObject",
+    "body": "@EnvironmentObject var ${1:name}: ${2:Type}",
+    "description": "SwiftUI EnvironmentObject property wrapper"
+  },
+  "@Environment": {
+    "prefix": "@Environment",
+    "body": "@Environment(\\.${1:keyPath}) var ${2:name}",
+    "description": "SwiftUI Environment property wrapper"
+  },
+  "@Published": {
+    "prefix": "@Published",
+    "body": "@Published var ${1:name}: ${2:Type} = ${3:value}",
+    "description": "Combine Published property wrapper"
+  },
+  "SwiftUI View": {
+    "prefix": "view",
+    "body": [
+      "struct ${1:ViewName}: View {",
+      "\tvar body: some View {",
+      "\t\t${2:Text(\"Hello, World!\")}",
+      "\t}",
+      "}"
+    ],
+    "description": "Create a SwiftUI View"
+  },
+  "SwiftUI Preview": {
+    "prefix": "preview",
+    "body": [
+      "#Preview {",
+      "\t${1:ViewName}()",
+      "}"
+    ],
+    "description": "Create a SwiftUI Preview"
+  },
+  "Singleton": {
+    "prefix": "singleton",
+    "body": [
+      "class ${1:Name} {",
+      "\tstatic let shared = ${1:Name}()",
+      "\t",
+      "\tprivate init() {",
+      "\t\t$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Singleton pattern"
+  },
+  "Codable struct": {
+    "prefix": "codable",
+    "body": [
+      "struct ${1:Name}: Codable {",
+      "\t${2:let id: String}",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create a Codable struct"
+  },
+  "Equatable": {
+    "prefix": "equatable",
+    "body": [
+      "extension ${1:Type}: Equatable {",
+      "\tstatic func == (lhs: ${1:Type}, rhs: ${1:Type}) -> Bool {",
+      "\t\t$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Equatable conformance"
+  },
+  "Hashable": {
+    "prefix": "hashable",
+    "body": [
+      "extension ${1:Type}: Hashable {",
+      "\tfunc hash(into hasher: inout Hasher) {",
+      "\t\t$0",
+      "\t}",
+      "}"
+    ],
+    "description": "Hashable conformance"
+  },
+  "Test function": {
+    "prefix": "test",
+    "body": [
+      "func test${1:Name}() throws {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create a test function"
+  },
+  "XCTestCase": {
+    "prefix": "testcase",
+    "body": [
+      "import XCTest",
+      "@testable import ${1:ModuleName}",
+      "",
+      "final class ${2:TestName}: XCTestCase {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Create a test case class"
+  },
+  "Print": {
+    "prefix": "print",
+    "body": "print(${1:value})",
+    "description": "Print statement"
+  },
+  "Dump": {
+    "prefix": "dump",
+    "body": "dump(${1:value})",
+    "description": "Dump statement for debugging"
+  },
+  "MARK": {
+    "prefix": "mark",
+    "body": "// MARK: - ${1:Section}",
+    "description": "MARK comment"
+  },
+  "TODO": {
+    "prefix": "todo",
+    "body": "// TODO: ${1:Task}",
+    "description": "TODO comment"
+  },
+  "FIXME": {
+    "prefix": "fixme",
+    "body": "// FIXME: ${1:Issue}",
+    "description": "FIXME comment"
+  }
+}

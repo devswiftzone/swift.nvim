@@ -41,6 +41,13 @@ jobs:
           config-file: '.github/markdown-link-check.json'
         continue-on-error: true
 
+      - uses: pandoc/actions/setup@v1
+        with:
+          version: "3.14"
+
+      - name: Generated vimdoc and man page are up to date
+        run: scripts/gen-docs.sh --check
+
   test:
     name: Test
     runs-on: ${{ matrix.os }}

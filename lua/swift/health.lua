@@ -259,29 +259,13 @@ function M.check()
   if config.is_feature_enabled("snippets") then
     local snippets_ok, snippets = pcall(require, "swift.features.snippets")
     if snippets_ok then
-      local info = snippets.get_snippet_info()
-
-      health.ok(string.format("Snippets feature available (%d snippets)", info.total_snippets))
-
-      -- Check LuaSnip
-      if info.luasnip_available then
-        health.ok("LuaSnip found")
-        health.info("Snippets are loaded and ready to use")
+      local count = #snippets.get_snippets()
+      if count > 0 then
+        health.ok(string.format("%d snippets in %s", count, snippets.get_snippet_file()))
       else
-        health.warn("LuaSnip not found")
-        health.info("Install LuaSnip: 'L3MON4D3/LuaSnip'")
-        health.info("Snippets will not work without LuaSnip")
+        health.error("Could not read " .. snippets.get_snippet_file())
       end
-
-      -- Check nvim-cmp
-      if info.cmp_available then
-        health.ok("nvim-cmp found")
-        health.info("Also install: 'saadparwaiz1/cmp_luasnip' for snippet completion")
-      else
-        health.info("nvim-cmp not found (optional)")
-        health.info("Install for better completion: 'hrsh7th/nvim-cmp'")
-      end
-
+      health.info("Load them with any VSCode-format engine (mini.snippets, LuaSnip from_vscode, blink.cmp)")
       health.info("Use :SwiftSnippets to list all available snippets")
     end
   else

@@ -1,28 +1,28 @@
-name: panvimdoc
+name: docs
 
+# docs/ is the single source: regenerate the :help file and the man page from
+# it on main. Pull requests are checked by the "Documentation Check" CI job.
 on:
   push:
     branches:
       - main
     paths:
-      - 'DOCUMENTATION.md'
+      - "docs/**"
+      - "scripts/gen-docs.sh"
   workflow_dispatch:
 
 jobs:
   docs:
     runs-on: ubuntu-latest
-    name: panvimdoc
+    name: generate vimdoc and man page
     steps:
       - uses: actions/checkout@v4
-      - name: panvimdoc
-        uses: kdheepak/panvimdoc@main
+      - uses: pandoc/actions/setup@v1
         with:
-          vimdoc: swift.nvim
-          version: "Neovim >= 0.9.0"
-          demojify: true
-          treesitter: true
-          pandoc: "DOCUMENTATION.md"
+          version: "3.14"
+      - name: Generate
+        run: scripts/gen-docs.sh
       - uses: stefanzweifel/git-auto-commit-action@v5
         with:
-          commit_message: "chore(docs): auto-generate vimdoc"
-          branch: ${{ github.head_ref }}
+          commit_message: "chore(docs): regenerate vimdoc and man page"
+          file_pattern: "doc/swift.nvim.txt man/swift.nvim.7"

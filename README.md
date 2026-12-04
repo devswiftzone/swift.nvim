@@ -1,351 +1,79 @@
 # swift.nvim
 
-A comprehensive, modular Neovim plugin for Swift development with LSP, build tools, formatting, linting, and **integrated LLDB debugger** (no nvim-dap required).
+A modular Neovim plugin for Swift development: sourcekit-lsp, build/run/test,
+formatting, linting, an LLDB debugger, snippets and statusline data, each of
+which you can turn off on its own.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-## 📚 Documentation
+## Features
 
-- **📘 [Complete Documentation](DOCUMENTATION.md)** - Deep reference: configuration, workflows, FAQ and more
-- **⚡ [Swift Snippets](SNIPPETS.md)** - 50+ built-in snippets for LuaSnip/nvim-cmp
-- **📖 Vim Help** - `:h swift` (native vimhelp in [doc/swift.txt](doc/swift.txt))
-- **⚡ [Minimal Config](examples/MINIMAL_CONFIG.lua)** - Simple setup (30 lines)
-- **🔧 [Full Config](examples/FULL_CONFIG.lua)** - All options (450 lines)
+- [Project detection](docs/getting-started.md#open-a-project): Swift packages, `.xcodeproj` and `.xcworkspace`.
+- [LSP](docs/features/lsp.md): sourcekit-lsp configured for you, with inlay hints.
+- [Build and run](docs/features/build-and-run.md): `swift build/run/test` with live output and target selection.
+- [Formatting](docs/features/formatting.md): swift-format or swiftformat, optionally on save.
+- [Linting](docs/features/linting.md): asynchronous SwiftLint diagnostics as you type, with auto-fix.
+- [Debugging](docs/features/debugging.md): LLDB driven from Neovim, no nvim-dap required.
+- [Xcode](docs/features/xcode.md): build schemes and open projects in Xcode (macOS).
+- [Snippets](docs/features/snippets.md): 50 VSCode-format snippets for any snippet engine.
+- [Statusline](docs/features/statusline.md): `require("swift").status()` data for any statusline.
 
----
+## Requirements
 
-## 📋 Table of Contents
+Neovim 0.10+ and a Swift toolchain (with `sourcekit-lsp`). Formatters,
+SwiftLint and the rest are optional; see
+[Installation](docs/installation.md#requirements).
 
-- [Features](#-features)
-- [Requirements](#-requirements)
-- [Installation](#-installation)
-- [Quick Start](#-quick-start)
-- [Configuration](#-configuration)
-- [Examples](#-examples)
-- [Health Check](#-health-check)
-- [Contributing](#-contributing)
-- [Support](#-support)
-- [License](#-license)
-- [Links](#-links)
+## Install
 
----
-
-## ✨ Features
-
-- **🔍 Smart Project Detection** - Auto-detects SPM, Xcode projects, and workspaces
-- **🧠 LSP Integration** - Automatic sourcekit-lsp configuration with nvim-lspconfig
-- **🎯 Target Management** - List, select, and display Swift targets in your statusline
-- **🔨 Build System** - Build, run, and test Swift packages with live output
-- **🐛 Debugger** - Full debugging support with LLDB (no dependencies required)
-- **🍎 Xcode Integration** - Build schemes, list targets, open in Xcode.app
-- **💅 Code Formatting** - Support for swift-format and swiftformat
-- **🔍 Linting** - SwiftLint integration with auto-fix
-- **✅ Version Validation** - Validate Swift versions and tool compatibility
-- **📊 Health Checks** - Comprehensive :checkhealth integration
-
----
-
-## 📦 Requirements
-
-### Required
-
-- **Neovim >= 0.8.0**
-- **Swift toolchain** - For development, building, and LSP
-- **nvim-lspconfig** - For LSP support
-
-### Recommended
-
-- **swiftly** - Swift version manager (highly recommended)
-- **sourcekit-lsp** - Comes with Swift toolchain or Xcode
-
-### Optional
-
-- **Xcode Command Line Tools** - For Xcode project support (macOS)
-- **swift-format** - Official Swift formatter from Apple
-- **swiftformat** - Alternative Swift formatter
-- **SwiftLint** - Swift linter for code quality
-- **nvim-cmp** - For better code completions
-- **LuaLine** - For statusline integration
-
-### Quick Setup
-
-```bash
-# 1. Install swiftly (Swift version manager)
-curl -L https://swift-server.github.io/swiftly/swiftly-install.sh | bash
-
-# 2. Install Swift toolchain
-swiftly install latest
-
-# 3. Install formatters and linter (macOS)
-brew install swift-format swiftformat swiftlint
-
-# 4. Verify
-swift --version
-sourcekit-lsp --version
-```
-
-For detailed dependency installation (Xcode toolchains, formatter/linter configuration, version troubleshooting), see the **[Requirements section of DOCUMENTATION.md](DOCUMENTATION.md#-requirements)**.
-
----
-
-## 🚀 Installation
-
-### Using [lazy.nvim](https://github.com/folke/lazy.nvim) (Recommended)
-
-**For LazyVim users**, create `~/.config/nvim/lua/plugins/swift.lua`:
-
-```lua
-return {
-  {
-    "devswiftzone/swift.nvim",
-    ft = "swift",
-    opts = {
-      -- Your configuration here
-    },
-  },
-}
-```
-
-**For other lazy.nvim setups:**
+With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ```lua
 {
   "devswiftzone/swift.nvim",
   ft = "swift",
-  config = function()
-    require("swift").setup({
-      -- Your configuration here
-    })
-  end,
+  opts = {},
 }
 ```
 
-### Using [packer.nvim](https://github.com/wbthomason/packer.nvim)
+With any other plugin manager, install `devswiftzone/swift.nvim` and call:
 
 ```lua
-use {
-  "devswiftzone/swift.nvim",
-  ft = "swift",
-  config = function()
-    require("swift").setup()
-  end,
-}
-```
-
-### Using [vim-plug](https://github.com/junegunn/vim-plug)
-
-```vim
-Plug 'devswiftzone/swift.nvim'
-
-lua << EOF
 require("swift").setup()
-EOF
 ```
 
-### Local Development
+Instructions for vim.pack, packer, vim-plug and local checkouts are in
+[Installation](docs/installation.md).
 
-```lua
-{
-  dir = "~/projects/nvim/swift.nvim",
-  ft = "swift",
-  config = function()
-    require("swift").setup()
-  end,
-}
-```
-
-To uninstall, remove your plugin configuration file (for example `~/.config/nvim/lua/plugins/swift.lua`).
-
----
-
-## 🎯 Quick Start
-
-### 1. Install the plugin
-
-Create `~/.config/nvim/lua/plugins/swift.lua`:
-
-```lua
-return {
-  {
-    "devswiftzone/swift.nvim",
-    ft = "swift",
-    opts = {},  -- Uses default configuration
-  },
-}
-```
-
-### 2. Reload Neovim
-
-Restart Neovim, or run:
-
-```vim
-:Lazy sync
-```
-
-### 3. Open a Swift project
-
-```bash
-cd your-swift-project
-nvim Package.swift
-# or
-nvim Sources/main.swift
-```
-
-### 4. Verify installation
+Then check everything is in place:
 
 ```vim
 :checkhealth swift
 ```
 
-You should see ✓ marks for loaded features.
+## Documentation
 
-### Try the Debugger (30 seconds)
+Inside Neovim: `:help swift.nvim`. In a terminal: `man ./man/swift.nvim.7`
+(see [reading the docs offline](docs/installation.md#read-the-documentation-offline)).
 
-```vim
-" 1. Open a Swift file
-nvim main.swift
+The documentation lives in [`docs/`](docs/README.md):
 
-" 2. Set a breakpoint
-:10        " Go to line 10
-<F9>       " Toggle breakpoint (you'll see ●)
+- [Installation](docs/installation.md)
+- [Getting started](docs/getting-started.md)
+- [Configuration](docs/configuration.md)
+- [Commands](docs/commands.md)
+- [Keymaps](docs/keymaps.md)
+- [Troubleshooting](docs/troubleshooting.md)
 
-" 3. Build and debug
-:SwiftBuildAndDebug
+Ready-to-use configurations are in [`examples/`](examples/).
 
-" 4. Navigate
-<F10>      " Step over
-<F11>      " Step into
-<F5>       " Continue
-```
+## Contributing
 
-### Essential Keybindings
+Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). For help,
+read [SUPPORT.md](SUPPORT.md); to report a vulnerability, follow
+[SECURITY.md](SECURITY.md). This project follows the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
-- `F5` Continue/Run · `F9` Toggle Breakpoint · `F10` Step Over · `F11` Step Into
-- `<leader>bb` Build · `<leader>br` Run · `<leader>bt` Test · `<leader>sf` Format · `<leader>sl` Lint
+## License
 
-For the full debugger workflow and all other workflows, see the **[Workflows section of DOCUMENTATION.md](DOCUMENTATION.md#-workflows)**.
-
----
-
-## ⚙️ Configuration
-
-swift.nvim works out of the box with sensible defaults:
-
-```lua
-require("swift").setup()  -- Uses all defaults
-```
-
-Every option is documented with a full annotated default configuration in the **[Configuration section of DOCUMENTATION.md](DOCUMENTATION.md#-configuration)**. Ready-to-use starting points live in `examples/`:
-
-- **[minimal-config.lua](./examples/minimal-config.lua)** - Bare minimum setup
-- **[lazyvim-config.lua](./examples/lazyvim-config.lua)** - Full LazyVim integration
-- **[local-dev-config.lua](./examples/local-dev-config.lua)** - Plugin development setup
-- **[advanced-config.lua](./examples/advanced-config.lua)** - Advanced usage with custom commands
-
-Common quick recipes:
-
-```lua
--- Format on save
-require("swift").setup({
-  features = {
-    formatter = { format_on_save = true, tool = "swift-format" },
-  },
-})
-
--- Custom LSP keybindings (see the full Configuration section for all options)
-require("swift").setup({
-  features = {
-    lsp = {
-      on_attach = function(client, bufnr)
-        vim.keymap.set("n", "gd", vim.lsp.buf.definition, { buffer = bufnr })
-      end,
-    },
-  },
-})
-```
-
----
-
-## 📊 LuaLine Integration & Commands Reference
-
-Show Swift targets in your statusline with a LuaLine component — the `target_manager`
-module exposes `statusline_simple()`, `statusline_detailed()` and `get_lualine_parts()`:
-
-- **[LuaLine examples](./examples/lualine-integration.lua)** - 10+ ready-made variants
-- **[Target Manager](DOCUMENTATION.md#-target-manager)** - Statusline API reference
-- **[Commands Reference](DOCUMENTATION.md#-commands-reference)** - Every `:SwiftXxx` command
-- **[Keybindings](DOCUMENTATION.md#-keybindings)** - Default keybindings and recipes
-
----
-
-## 🏥 Health Check
-
-Run `:checkhealth swift` to verify the plugin is working correctly.
-
-**Checks:**
-- Plugin and configuration loaded, all features status (enabled/disabled)
-- Swift compiler, version and .swift-version file, swiftly installation
-- sourcekit-lsp, swift-format/swiftformat compatibility and SwiftLint
-- Xcode tools (macOS) and target detection
-
-Something failing? Check `:messages`, retry with debug logging (`log_level = "debug"`), then see the **[Troubleshooting section of DOCUMENTATION.md](DOCUMENTATION.md#-troubleshooting)**.
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request. The full guide and review process live in [CONTRIBUTING.md](CONTRIBUTING.md).
-
-### Development Setup
-
-Clone the repository, install the dependencies listed in [Requirements](#-requirements), then load the local checkout directly with your plugin manager:
-
-```lua
-{
-  dir = "~/projects/nvim/swift.nvim",
-  ft = "swift",
-  config = function()
-    require("swift").setup()
-  end,
-}
-```
-
-Reload after changes with `:Lazy reload swift.nvim` and verify with `:checkhealth swift` and the examples in `examples/`.
-
-### Adding a New Feature
-
-1. Create feature file: `lua/swift/features/your_feature.lua`
-2. Add configuration to `lua/swift/config.lua`
-3. Load feature in `lua/swift/features/init.lua`
-4. Add health check in `lua/swift/health.lua`
-5. Update [DOCUMENTATION.md](DOCUMENTATION.md) and vimhelp (`doc/swift.txt`)
-
----
-
-## ❓ Support
-
-- **Questions / bugs**: Read [SUPPORT.md](SUPPORT.md), then [open an issue](https://github.com/devswiftzone/swift.nvim/issues)
-- **Health diagnostics**: `:checkhealth swift` and `:messages`
-- **Common failures**: See the [Troubleshooting section](DOCUMENTATION.md#-troubleshooting)
-- **Security vulnerability**: Use a [private security advisory](https://github.com/devswiftzone/swift.nvim/security/advisories/new) — see [SECURITY.md](SECURITY.md)
-- **Community standards**: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
-
----
-
-## 📄 License
-
-MIT License - see [LICENSE](./LICENSE) file for details.
-
----
-
-## 🔗 Links
-
-- **Documentation**: [DOCUMENTATION.md](./DOCUMENTATION.md) | [SNIPPETS.md](./SNIPPETS.md) | `:h swift` ([doc/swift.txt](./doc/swift.txt))
-- **Repository**: https://github.com/devswiftzone/swift.nvim
-- **Issues**: https://github.com/devswiftzone/swift.nvim/issues
-- **Swift**: https://swift.org
-- **swiftly**: https://github.com/swift-server/swiftly
-
----
-
-**Made with ❤️ for the Swift community**
+MIT; see [LICENSE](LICENSE).

@@ -10,7 +10,35 @@ M._cache = {
   last_check = 0,
 }
 
--- Parse Package.swift to extract targets using swift package dump-package
+-- Targets from `swift package dump-package` JSON, or nil if it does not parse.
+function M.parse_dump_package(output)
+  local ok, package_data = pcall(vim.json.decode, output)
+  if not ok or type(package_data) ~= "table" or not package_data.targets then
+    return nil
+  end
+
+  local targets = {}
+  for _, target in ipairs(package_data.targets) do
+    local target_type = "library" -- default
+    if target.type == "executable" then
+      target_type = "executable"
+    elseif target.type == "test" then
+      target_type = "test"
+    end
+    table.insert(targets, {
+      name = target.name,
+      type = target_type,
+    })
+  end
+  return targets
+end
+
+local function dump_package_cmd()
+  return { "swift", "package", "dump-package" }
+end
+
+-- Parse Package.swift to extract targets using swift package dump-package,
+-- falling back to reading the manifest
 function M.parse_spm_targets()
   local detector = require("swift.features.project_detector")
   local project_info = detector.get_project_info()
@@ -19,47 +47,25 @@ function M.parse_spm_targets()
     return nil
   end
 
-  -- First, try using swift package dump-package (most reliable)
-  local sh_cmd = { "sh", "-c", string.format('cd "%s" && swift package dump-package 2>/dev/null', project_info.root) }
-  local obj = vim.system(sh_cmd, { text = true, timeout = 5000 }):wait()
-  local output = obj.stdout or ""
-
-  if obj.code == 0 and output ~= "" then
-    -- Parse JSON output
-    local ok, package_data = pcall(vim.json.decode, output)
-    if ok and package_data and package_data.targets then
-      local targets = {}
-
-      for _, target in ipairs(package_data.targets) do
-        local target_type = "library" -- default
-
-        -- Determine type from target.type field
-        if target.type then
-          if target.type == "executable" then
-            target_type = "executable"
-          elseif target.type == "test" then
-            target_type = "test"
-          elseif target.type == "regular" or target.type == "library" then
-            target_type = "library"
-          end
-        end
-
-        table.insert(targets, {
-          name = target.name,
-          type = target_type,
-        })
-      end
-
+  local ok, obj = pcall(function()
+    return vim.system(dump_package_cmd(), { cwd = project_info.root, text = true, timeout = 5000 }):wait()
+  end)
+  if ok and obj.code == 0 and obj.stdout and obj.stdout ~= "" then
+    local targets = M.parse_dump_package(obj.stdout)
+    if targets then
       return targets
     end
   end
 
-  -- Fallback: manual parsing of Package.swift
   if not project_info.manifest then
     return nil
   end
+  return M.parse_spm_manifest(project_info.manifest)
+end
 
-  local file = io.open(project_info.manifest, "r")
+-- Targets read straight from Package.swift (no toolchain needed)
+function M.parse_spm_manifest(manifest)
+  local file = io.open(manifest, "r")
   if not file then
     return nil
   end
@@ -195,6 +201,50 @@ function M.parse_xcode_targets()
 end
 
 -- Get all targets for current project
+local refreshing = false
+
+local function store_targets(project_info, targets)
+  M._cache.targets = targets
+  M._cache.project_root = project_info.root
+  M._cache.last_check = os.time()
+  require("swift.status").changed()
+end
+
+-- Refresh the SPM target cache without blocking; fires User SwiftStatusChanged
+-- when done. Concurrent calls share one refresh.
+function M.refresh_spm_async(project_info)
+  if refreshing then
+    return
+  end
+  refreshing = true
+
+  local function finish(output)
+    refreshing = false
+    local targets = output and M.parse_dump_package(output)
+    if not targets and project_info.manifest then
+      targets = M.parse_spm_manifest(project_info.manifest)
+    end
+    store_targets(project_info, targets or {})
+  end
+
+  local ok = pcall(
+    vim.system,
+    dump_package_cmd(),
+    { cwd = project_info.root, text = true, timeout = 5000 },
+    function(obj)
+      vim.schedule(function()
+        finish(obj.code == 0 and obj.stdout or nil)
+      end)
+    end
+  )
+  if not ok then
+    -- swift not installed: the manifest is still readable
+    vim.schedule(function()
+      finish(nil)
+    end)
+  end
+end
+
 function M.get_targets(force_refresh)
   force_refresh = force_refresh or false
 
@@ -207,19 +257,30 @@ function M.get_targets(force_refresh)
 
   -- Check cache
   local current_time = os.time()
-  if
-    not force_refresh
-    and M._cache.targets
-    and M._cache.project_root == project_info.root
-    and (current_time - M._cache.last_check) < 60
-  then
-    return M._cache.targets
+  if not force_refresh and M._cache.targets and M._cache.project_root == project_info.root then
+    if (current_time - M._cache.last_check) < 60 then
+      return M._cache.targets
+    end
+    -- Stale: answer now and refresh in the background, so statuslines that
+    -- call this on every redraw never wait on `swift package dump-package`.
+    if project_info.type == "spm" then
+      M.refresh_spm_async(project_info)
+      return M._cache.targets
+    end
   end
 
   local targets = {}
 
   if project_info.type == "spm" then
-    targets = M.parse_spm_targets() or {}
+    -- Never wait on dump-package here: it blocks while another SwiftPM
+    -- process (a build, sourcekit-lsp's index build) holds the .build lock.
+    -- Answer from the manifest now; the async refresh replaces it.
+    targets = (project_info.manifest and M.parse_spm_manifest(project_info.manifest)) or {}
+    M._cache.targets = targets
+    M._cache.project_root = project_info.root
+    M._cache.last_check = current_time
+    M.refresh_spm_async(project_info)
+    return targets
   elseif project_info.type == "xcode_project" or project_info.type == "xcode_workspace" then
     targets = M.parse_xcode_targets() or {}
   end
@@ -274,14 +335,10 @@ end
 
 -- Get current/selected target
 function M.get_current_target()
-  -- Check buffer-local variable
-  if vim.b.swift_current_target then
-    return vim.b.swift_current_target
-  end
-
-  -- Check global variable
-  if vim.g.swift_current_target then
-    return vim.g.swift_current_target
+  -- Explicit selection, when it belongs to this project
+  local selected = M.get_selected_target()
+  if selected then
+    return selected
   end
 
   -- Return first executable target as default
@@ -299,6 +356,40 @@ function M.get_current_target()
   return nil
 end
 
+-- Target the user picked explicitly (:SwiftSelectTarget), or nil.
+-- Unlike get_current_target(), never falls back to a default. A selection
+-- that is not a target of the current project (e.g. picked in another
+-- project) is ignored.
+function M.get_selected_target()
+  local name = vim.b.swift_current_target or vim.g.swift_current_target
+  if not name then
+    return nil
+  end
+  for _, target in ipairs(M.get_targets()) do
+    if target.name == name then
+      return name
+    end
+  end
+  return nil
+end
+
+-- Current target as { name, type, selected } or nil. `selected` is false
+-- when the name is the default (first executable, then first target).
+function M.get_current_target_info()
+  local name = M.get_current_target()
+  if not name then
+    return nil
+  end
+  local target_type = "unknown"
+  for _, target in ipairs(M.get_targets()) do
+    if target.name == name then
+      target_type = target.type
+      break
+    end
+  end
+  return { name = name, type = target_type, selected = M.get_selected_target() ~= nil }
+end
+
 -- Set current target
 function M.set_current_target(target_name)
   -- Set both buffer-local and global
@@ -306,6 +397,7 @@ function M.set_current_target(target_name)
   vim.g.swift_current_target = target_name
 
   vim.notify("Swift target set to: " .. target_name, vim.log.levels.INFO)
+  require("swift.status").changed()
 end
 
 -- Select target with vim.ui.select
@@ -348,112 +440,6 @@ function M.select_target(callback)
     end
   end)
 end
-
--- Get target info for statusline
-function M.get_statusline_info()
-  local detector = require("swift.features.project_detector")
-  local project_info = detector.get_project_info()
-
-  if project_info.type == "none" then
-    return nil
-  end
-
-  local current_target = M.get_current_target()
-  local targets = M.get_targets()
-
-  return {
-    project_type = project_info.type,
-    project_name = project_info.name,
-    current_target = current_target,
-    total_targets = #targets,
-  }
-end
-
--- Devuelve partes para lualine cuando es SPM
-function M.get_lualine_parts()
-  local info = M.get_statusline_info()
-  if not info then
-    return nil
-  end
-
-  -- icono para SPM (puedes cambiarlo)
-  local spm_icon = " " -- o "󰛥 "
-
-  if info.project_type == "spm" then
-    return {
-      icon = spm_icon,
-      target = info.current_target or "default",
-      project = info.project_name or "Swift",
-      count = info.total_targets or 0,
-      text = string.format(
-        "%s%s - %s - (%d)",
-        spm_icon,
-        info.current_target or "default",
-        info.project_name or "Swift",
-        info.total_targets or 0
-      ),
-    }
-  end
-
-  -- Fallback (Xcode, etc.)
-  local icon = (info.project_type == "xcode_project" or info.project_type == "xcode_workspace") and " " or " "
-  local txt = info.current_target
-      and string.format(
-        "%s%s - %s (%d)",
-        icon,
-        info.current_target,
-        info.project_name or "Swift",
-        info.total_targets or 0
-      )
-    or string.format("%s%s", icon, info.project_name or "Swift")
-  return {
-    icon = icon,
-    target = info.current_target or "",
-    project = info.project_name or "Swift",
-    count = info.total_targets or 0,
-    text = txt,
-  }
-end
-
--- Format for statusline (simple)
-function M.statusline_simple()
-  local info = M.get_statusline_info()
-
-  if not info then
-    return ""
-  end
-
-  if info.current_target then
-    return string.format("󰛥 %s", info.current_target)
-  end
-
-  return ""
-end
-
--- Format for statusline (detailed)
-function M.statusline_detailed()
-  local p = M.get_lualine_parts()
-  return p and p.text or ""
-end
-
--- function M.statusline_detailed()
---   local info = M.get_statusline_info()
-
---   if not info then
---     return ""
---   end
-
---   local icon = "󰛥 "
---   if info.project_type == "xcode_project" or info.project_type == "xcode_workspace" then
---     icon = " "
---   end
-
---   if info.current_target then
---     return string.format("%s%s - %s (%d)", icon, info.current_target, info.project_name, info.total_targets or 0)
---   end
-
---   return string.format("%s%s", icon, info.project_name or "Swift")
--- end
 
 -- Setup commands
 function M.setup_commands()

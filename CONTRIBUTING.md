@@ -9,7 +9,7 @@ guide explains how to get started and what we expect from contributions.
 1. Fork the repository and clone your fork locally.
 2. Create a topic branch off `main`. Use a descriptive name such as
    `feature/lldb-breakpoints` or `fix/target-detection`.
-3. Install the dependencies listed in the [README Requirements section](README.md#-requirements) so you can exercise the
+3. Install the dependencies listed in the [installation requirements](docs/installation.md#requirements) so you can exercise the
    plugin end-to-end.
 4. Add the local checkout to your Neovim config. With lazy.nvim this can be as
    simple as:
@@ -29,8 +29,11 @@ guide explains how to get started and what we expect from contributions.
   separate pull requests.
 - Draft PRs are encouraged for early feedback. Add a checklist to track progress
   if the work is still ongoing.
-- Update the relevant documentation (`DOCUMENTATION.md`, `README.md`,
-  etc.) whenever behavior changes or new features are added.
+- Update the relevant documentation (the pages in `docs/`, `README.md`,
+  etc.) whenever behavior changes or new features are added. `docs/` is the
+  only source: run `scripts/gen-docs.sh` (needs pandoc 3) to regenerate
+  `doc/swift.nvim.txt` and `man/swift.nvim.7`, and commit them. CI fails the
+  pull request when they are out of date.
 - Reference related issues in commit messages and pull requests using GitHub
   keywords (`Fixes #123`) when applicable.
 
@@ -40,7 +43,7 @@ guide explains how to get started and what we expect from contributions.
   names, and idiomatic Neovim APIs).
 - Break complex logic into well-named helper functions. Keep modules focused on
   a single responsibility.
-- When adding user-facing commands, document them in `DOCUMENTATION.md` and
+- When adding user-facing commands, document them in `docs/commands.md` and
   provide an example in `examples/` if it helps new users.
 - For documentation, use plain Markdown and prefer short paragraphs for
   readability.
