@@ -18,6 +18,7 @@ Branch: feat/engine-agnostic-snippets-status-api · Delivery: ask-on-risk, relea
 - S11: "Si algún autocmd de SwiftStatusChanged tira un error, aborta el comando que lo disparó."
 - S12: "Un target elegido en otro proyecto puede romper el build del proyecto actual."
 - S13: "el swift lint me mostro dos errores ahora despues que guarde antes mientras editaba y cambiaba de modos no" + "si agrégalo" — lint the unsaved buffer asynchronously while editing (`lint_on_change`, debounced, `--use-stdin`); lint on save becomes async.
+- S14 (user "si" to): "Si SwiftLint falla (se cae o sale con error), los diagnósticos de lint se borran sin avisarte." and "Al leer por stdin, SwiftLint no conoce la ruta del archivo, así que ignora las exclusiones de .swiftlint.yml y analiza archivos que excluiste."
 
 ## Tasks
 
@@ -30,6 +31,7 @@ Route evidence: units share docs (README, DOCUMENTATION.md, doc/swift.txt), so w
 - [x] T5 (S3) status() must not block statusline redraws: stale-while-revalidate for SPM targets. Route: inline. Commit 18139f2. Risk: item 4 (async ordering).
 - [x] T6 (S8-S12) review follow-ups: jobstart failure, 0.8-safe find_root, command generations, pcall'd event, per-project target validation. Route: inline. Commit 3d7c88c. Risk: item 4 (command generations).
 - [x] T7 (S13) async SwiftLint on change and on save. Route: inline. Commit b07a486. Risk: item 4 (async job ordering).
+- [x] T8 (S14) linter failure handling + .swiftlint.yml exclusions (--force-exclude probe). Route: inline. Commit acd62e5. Risk: item 4 (async probe/lint chaining).
 
 ## Log
 
@@ -53,3 +55,5 @@ Route evidence: units share docs (README, DOCUMENTATION.md, doc/swift.txt), so w
 - L18 (user, verbatim): "el swift lint me mostro dos errores ahora despues que guarde antes mientras editaba y cambiaba de modos no" → linter only ran on BufWritePost, synchronously (vim.system():wait(), 5 s timeout). User: "si agrégalo".
 - L19: T7 b07a486. RED 4/5 → GREEN; extra RED found while implementing: a killed run's callback published an empty result and cleared the in-flight marker (race test fails on the old guard, passes 3/3 with the per-run token). E2E with real swiftlint 0.65.1: 3 issues on an unsaved buffer that was never written to disk. Suite 8 spec files green; stylua clean.
 - L20: Native review a645b6c..4056058 (lineage review-a9ed7c71c90cccd9): consent granted; reliability opened correction R3-save-lint-notification-silently-removed (dropping the on-save summary was unrequested). Correction 3f21db9 under RED/GREEN restores the summary on save (declared 30 lines, actual 82 incl. test and moved code; budget 147). Targeted validation approved, acknowledged. Advisory follow-ups: R3/R4 swiftlint failure (non-zero exit, crash) silently clears diagnostics; R4 stdin lint ignores .swiftlint.yml path exclusions (needs --path); R3 on-save/auto-fix path untested.
+- L21 (user, verbatim): "si". Verified with swiftlint 0.65.1: stdin mode ignores paths, no --path option ("Error: Unknown option '--path'"); --force-exclude on disk honors `excluded` ("No lintable files found", exit 1); exit 2 = error violations; bad flag exit 64. Pre-existing: on-disk lint never passed --force-exclude, so exclusions were ignored before this branch too.
+- L22: T8 acd62e5. RED 3/4 on previous linter (4th pins existing behavior). Extra REDs found: SIGABRT from unreadable --config reported by vim.system as code 0 + signal 6 (was cleared as clean); exclusion cache not refreshed after saving .swiftlint.yml. E2E real swiftlint: excluded Gen/a.swift 0 diag, Src/b.swift 1 diag, broken config keeps 1 diag + "SwiftLint failed: Could not read configuration...". Suite 8 files green, linter 13/13; stylua clean.
