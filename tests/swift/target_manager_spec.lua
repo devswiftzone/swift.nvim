@@ -45,6 +45,27 @@ describe("target_manager.get_targets", function()
     assert.is_nil(tm.parse_dump_package("not json"))
   end)
 
+  it("answers from Package.swift without waiting on a slow swift on the first call", function()
+    -- a swift that hangs, like dump-package waiting on a .build lock held by
+    -- a running build or sourcekit-lsp's index build
+    local bin = vim.fn.tempname()
+    vim.fn.mkdir(bin, "p")
+    vim.fn.writefile({ "#!/bin/sh", "sleep 3" }, bin .. "/swift")
+    vim.fn.setfperm(bin .. "/swift", "rwxr-xr-x")
+    local old_path = vim.env.PATH
+    vim.env.PATH = bin .. ":" .. old_path
+
+    local start = vim.uv.hrtime()
+    local ok, got = pcall(tm.get_targets)
+    local elapsed_ms = (vim.uv.hrtime() - start) / 1e6
+    vim.env.PATH = old_path
+    vim.fn.delete(bin, "rf")
+
+    assert.is_true(ok, got)
+    assert.is_true(elapsed_ms < 500, "get_targets blocked for " .. elapsed_ms .. " ms")
+    assert.are.same({ { name = "Fresh", type = "executable" } }, got)
+  end)
+
   it("returns stale targets without blocking and refreshes them in the background", function()
     local stale = { { name = "Old", type = "library" } }
     tm._cache = { targets = stale, project_root = root, last_check = 0 }

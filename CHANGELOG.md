@@ -53,6 +53,11 @@ versions with `vMAJOR.MINOR.PATCH` tags (0.0.x tags legacy, kept un-prefixed).
   `parse_dump_package(json)` and `parse_spm_manifest(path)` helpers.
 
 ### Fixed
+- Opening a Swift package no longer freezes Neovim for up to 5 s: the first
+  target lookup read `swift package dump-package` synchronously, which waits
+  while a build or sourcekit-lsp's index build holds the `.build` lock. It now
+  answers from `Package.swift` and refreshes with dump-package in the
+  background.
 - SwiftLint honors `excluded:` from `.swiftlint.yml`: `:SwiftLint` passes
   `--force-exclude`, and the buffer lint (which reads stdin and so ignores
   paths) asks swiftlint once per file whether it is excluded; saving

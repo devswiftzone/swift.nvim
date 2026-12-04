@@ -272,7 +272,15 @@ function M.get_targets(force_refresh)
   local targets = {}
 
   if project_info.type == "spm" then
-    targets = M.parse_spm_targets() or {}
+    -- Never wait on dump-package here: it blocks while another SwiftPM
+    -- process (a build, sourcekit-lsp's index build) holds the .build lock.
+    -- Answer from the manifest now; the async refresh replaces it.
+    targets = (project_info.manifest and M.parse_spm_manifest(project_info.manifest)) or {}
+    M._cache.targets = targets
+    M._cache.project_root = project_info.root
+    M._cache.last_check = current_time
+    M.refresh_spm_async(project_info)
+    return targets
   elseif project_info.type == "xcode_project" or project_info.type == "xcode_workspace" then
     targets = M.parse_xcode_targets() or {}
   end

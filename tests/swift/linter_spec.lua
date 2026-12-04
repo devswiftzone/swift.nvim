@@ -265,14 +265,11 @@ describe("linter", function()
       assert.are.equal(0, #lint_diagnostics(bufnr))
 
       -- the config no longer excludes Gen/
-      vim.fn.writefile(
-        {
-          "#!/bin/sh",
-          'case "$*" in *--force-exclude*) exit 0 ;; esac',
-          'cat >/dev/null; echo "<nopath>:1:1: warning: issue (rule)"',
-        },
-        path
-      )
+      vim.fn.writefile({
+        "#!/bin/sh",
+        'case "$*" in *--force-exclude*) exit 0 ;; esac',
+        'cat >/dev/null; echo "<nopath>:1:1: warning: issue (rule)"',
+      }, path)
       vim.cmd.edit(root .. "/.swiftlint.yml")
       vim.cmd("silent write")
       vim.api.nvim_set_current_buf(bufnr)
